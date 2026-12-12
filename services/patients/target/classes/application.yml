@@ -1,0 +1,28 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: patients
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/patients_db
+    username: ${POSTGRES_USER:hopital}
+    password: ${POSTGRES_PASSWORD}
+  flyway:
+    # db/demo : un référent, un médecin de garde et cinq patients fictifs (CAPT-001 à CAPT-005).
+    # Sans données de démonstration : PATIENTS_FLYWAY_LOCATIONS=classpath:db/migration
+    locations: ${PATIENTS_FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/demo}
+
+patients:
+  alertes-url: ${ALERTES_URL:http://localhost:8083/graphql}   # droit du médecin de garde (GAT-07)
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.patients.config.JournalJsonFormatter

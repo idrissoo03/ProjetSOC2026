@@ -1,0 +1,30 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: orchestrateur
+
+# Adresses des services appelés (phase 2 section 13).
+orchestrateur:
+  patients-url: ${PATIENTS_URL:http://localhost:8081}
+  moteur-url: ${MOTEUR_URL:http://localhost:8085}
+  alertes-url: ${ALERTES_URL:http://localhost:8083/graphql}
+  rdv-url: ${RDV_URL:http://localhost:8082/ws}
+  constantes-grpc: ${CONSTANTES_GRPC:localhost:9090}
+  escalade:
+    verification-secondes: ${ESCALADE_VERIFICATION_SECONDES:30}
+    critique-minutes: ${ESCALADE_CRITIQUE_MINUTES:5,10}
+  # simule : SMS journalisé (PasserelleSmsSimulee) ; reel : fournisseur de SMS (pas encore écrit).
+  sms-mode: ${SMS_MODE:simule}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.orchestrateur.config.JournalJsonFormatter

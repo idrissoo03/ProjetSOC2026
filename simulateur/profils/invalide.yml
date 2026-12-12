@@ -1,0 +1,8 @@
+# Profil INVALIDE : valeurs impossibles, rejetées par Constantes (CON-03). Aucun capteur ne l'utilise par défaut.
+nom: invalide
+description: Valeurs impossibles, toutes rejetées
+frequenceCardiaque:    { min: 300, max: 320 }
+saturation:            { min: 110, max: 120 }
+temperature:           { min: 50.0, max: 51.0 }
+tensionSystolique:     { min: 300, max: 310 }
+frequenceRespiratoire: { min: 80, max: 90 }

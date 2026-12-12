@@ -1,0 +1,6 @@
+# Profil « mock » : Alertes et Rendez-vous sont remplacés par des doublures en mémoire
+# (AlertesClientMemoire, RendezVousClientMemoire) qui journalisent ce qu'elles reçoivent.
+# Patients et le moteur restent les vrais services.
+orchestrateur:
+  alertes-url: non-utilise-en-mock
+  rdv-url: non-utilise-en-mock

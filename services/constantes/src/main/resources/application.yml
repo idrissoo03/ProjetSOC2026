@@ -1,0 +1,31 @@
+server:
+  port: 8084            # HTTP : /actuator/health uniquement
+
+grpc:
+  server:
+    port: 9090
+
+spring:
+  application:
+    name: constantes
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/constantes_db
+    username: ${POSTGRES_USER:hopital}
+    password: ${POSTGRES_PASSWORD}
+  flyway:
+    enabled: true
+
+constantes:
+  orchestrateur-url: ${ORCHESTRATEUR_URL:http://localhost:8090}
+  silence-secondes: ${CAPTEUR_SILENCE_SECONDES:60}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.constantes.config.JournalJsonFormatter

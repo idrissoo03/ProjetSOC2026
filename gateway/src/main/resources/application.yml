@@ -1,0 +1,43 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000   # appels internes : 2 secondes (phase 2 section 11)
+          routes:
+            - id: mesures-et-capteur
+              uri: ${ORCHESTRATEUR_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/patients/*/mesures,/api/patients/*/capteur
+              order: 0
+            - id: patients
+              uri: ${PATIENTS_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/patients/**
+              filters:
+                - StripPrefix=1
+              order: 1
+            - id: orchestrateur
+              uri: ${ORCHESTRATEUR_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/**
+              order: 2
+  reactor:
+    context-propagation: auto   # recopie l'identifiant de suivi dans le MDC (FiltreCorrelationId)
+app:
+  alertes-url: ${ALERTES_URL:http://localhost:8083/graphql}   # route définie dans RouteAlertes
+  patients-url: ${PATIENTS_URL:http://localhost:8081}
+  cors-origine: ${CORS_ORIGINE:http://localhost:3000}
+  jwt:
+    secret: ${JWT_SECRET}
+    duree-minutes: ${JWT_DUREE_MINUTES:60}
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.gateway.config.JournalJsonFormatter

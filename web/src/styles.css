@@ -1,0 +1,1248 @@
+/* Client Web : jetons et styles de base. Source : docs/design.md. */
+
+:root {
+  /* Couleurs */
+  --papier: #f7f5f0;
+  --encre: #1a1a1a;
+  --attenue: #6b6b6b;
+  --filet: #d9d5cc;
+  --surface: #ffffff;
+  --action: #0f5c5c;
+  --action-survol: #0b4848;
+
+  /* Niveaux : texte, fond, barre de gauche */
+  --critique-texte: #ffffff;
+  --critique-fond: #b42318;
+  --critique-barre: #b42318;
+  --critique-teinte: #fef3f2;
+  --urgent-texte: #7a2e0e;
+  --urgent-fond: #fdead7;
+  --urgent-barre: #7a2e0e;
+  --surveiller-texte: #6b4e00;
+  --surveiller-fond: #fef7c3;
+  --surveiller-barre: #6b4e00;
+  --stable-texte: #475467;
+  --stable-barre: var(--filet);
+
+  /* Travail terminé (bilan de garde) */
+  --fait-texte: #067647;
+  --fait-fond: #e7f6ec;
+
+  /* Valeur hors norme : couleur du niveau, lisible sur le papier */
+  --hors-norme-critique: #b42318;
+  --hors-norme-urgent: #7a2e0e;
+  --hors-norme-surveiller: #6b4e00;
+
+  /* Typographie */
+  --police-texte: 'IBM Plex Sans', system-ui, sans-serif;
+  --police-chiffres: 'IBM Plex Mono', ui-monospace, monospace;
+  --taille-libelle: 13px;
+  --taille-corps: 15px;
+  --taille-titre: 20px;
+  --taille-valeur: 32px;
+  --espacement-libelle: 0.06em;
+
+  /* Mise en page */
+  --largeur-max: 1280px;
+  --marge: 40px;
+  --rayon: 4px;
+  --barre-niveau: 4px;
+  --duree-critique: 1.2s;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--encre);
+  font-family: var(--police-texte);
+  font-size: var(--taille-corps);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0 0 16px;
+}
+
+h1,
+h2 {
+  font-size: var(--taille-titre);
+}
+
+h3 {
+  font-size: var(--taille-corps);
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+a {
+  color: var(--action);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* Libellés et métadonnées : 13 px, capitales, espacés */
+.libelle {
+  font-size: var(--taille-libelle);
+  text-transform: uppercase;
+  letter-spacing: var(--espacement-libelle);
+  color: var(--attenue);
+  font-weight: 500;
+}
+
+.attenue {
+  color: var(--attenue);
+}
+
+/* Tous les nombres en mono, chiffres tabulaires */
+.chiffres {
+  font-family: var(--police-chiffres);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableau td.chiffres {
+  font-weight: 500;
+}
+
+/* Temps relatif : mots en Plex Sans, nombre en mono, heure exacte en infobulle */
+.temps {
+  cursor: help;
+  white-space: nowrap;
+}
+
+/* ---------- Structure ---------- */
+
+.contenu {
+  max-width: var(--largeur-max);
+  margin: 0;
+  padding: 32px var(--marge) 64px;
+}
+
+.section {
+  margin-bottom: 48px;
+}
+
+.section > h2 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--encre);
+}
+
+/* ---------- Barre du haut ---------- */
+
+.barre-haut {
+  border-bottom: 1px solid var(--filet);
+  background: var(--papier);
+}
+
+.barre-haut__interieur {
+  max-width: var(--largeur-max);
+  padding: 0 var(--marge);
+  min-height: 56px;
+  display: flex;
+  flex-wrap: wrap; /* faute de place, le bloc du medecin passe a la ligne au lieu d'ecraser le menu */
+  align-items: center;
+  gap: 0 40px;
+}
+
+.marque {
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--taille-corps);
+  color: var(--encre);
+  letter-spacing: -0.005em;
+}
+
+.marque:hover {
+  text-decoration: none;
+}
+
+.navigation {
+  display: flex;
+  gap: 24px;
+  flex: 1;
+}
+
+.navigation a {
+  white-space: nowrap;
+  color: var(--attenue);
+  padding: 17px 0 15px;
+  border-bottom: 2px solid transparent;
+}
+
+.navigation a:hover {
+  color: var(--encre);
+  text-decoration: none;
+}
+
+.navigation a.active {
+  color: var(--encre);
+  border-bottom-color: var(--encre);
+}
+
+.medecin {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 16px;
+  margin-left: auto;
+  padding: 8px 0;
+  white-space: nowrap;
+}
+
+.medecin > span {
+  text-align: right;
+  line-height: 1.25;
+}
+
+.medecin__role {
+  display: block; /* sous le nom : la barre tient sur une ligne a 1280 px */
+}
+
+/* ---------- Boutons ---------- */
+
+.bouton {
+  font: inherit;
+  font-weight: 500;
+  border-radius: var(--rayon);
+  padding: 7px 16px;
+  cursor: pointer;
+  border: 1px solid var(--action);
+  background: var(--action);
+  color: var(--surface);
+}
+
+.bouton:hover {
+  background: var(--action-survol);
+  border-color: var(--action-survol);
+}
+
+.bouton--secondaire,
+.lien-bouton {
+  background: none;
+  border-color: transparent;
+  color: var(--action);
+}
+
+/* Bouton secondaire : texte seul, aligné sur le bord comme un lien */
+.bouton--secondaire {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 12px 0;
+}
+
+.bouton--secondaire:hover,
+.lien-bouton:hover {
+  background: none;
+  border-color: transparent;
+  text-decoration: underline;
+}
+
+.lien-bouton {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.bouton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ---------- Champs ---------- */
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+  max-width: 360px;
+}
+
+.champ input,
+.champ select,
+.champ textarea {
+  font: inherit;
+  color: var(--encre);
+  background: var(--surface);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon);
+  padding: 7px 10px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+  border-color: var(--action);
+}
+
+.champ__aide {
+  font-size: var(--taille-libelle);
+  color: var(--attenue);
+}
+
+.champ--erreur input {
+  border-color: var(--critique-fond);
+}
+
+.champ--erreur .champ__aide {
+  color: var(--hors-norme-critique);
+}
+
+/* ---------- Tableaux : lignes et filets ---------- */
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableau th {
+  text-align: left;
+  font-size: var(--taille-libelle);
+  text-transform: uppercase;
+  letter-spacing: var(--espacement-libelle);
+  color: var(--attenue);
+  font-weight: 500;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--encre);
+}
+
+.tableau td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--filet);
+  vertical-align: baseline;
+}
+
+.tableau td:first-child,
+.tableau th:first-child {
+  border-left: var(--barre-niveau) solid transparent;
+}
+
+.tableau .nombre {
+  text-align: right;
+}
+
+/* Niveau d'une ligne : barre de 4 px sur le bord gauche */
+.ligne--critique td:first-child {
+  border-left-color: var(--critique-barre);
+}
+.ligne--urgent td:first-child {
+  border-left-color: var(--urgent-barre);
+}
+.ligne--a-surveiller td:first-child {
+  border-left-color: var(--surveiller-barre);
+}
+.ligne--stable td:first-child {
+  border-left-color: var(--stable-barre);
+}
+.ligne--critique td {
+  background: var(--critique-teinte);
+}
+
+/* Seule animation : une ligne qui devient critique */
+.ligne--devient-critique td {
+  animation: teinte-critique var(--duree-critique) ease-out 1;
+}
+
+@keyframes teinte-critique {
+  from {
+    background: transparent;
+  }
+  to {
+    background: var(--critique-teinte);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ligne--devient-critique td {
+    animation: none;
+  }
+}
+
+/* ---------- Niveau : barre + mot ---------- */
+
+.niveau {
+  display: inline-block;
+  font-size: var(--taille-libelle);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--espacement-libelle);
+  line-height: 1;
+  padding: 4px 8px 4px 6px;
+  border-left: var(--barre-niveau) solid;
+  border-radius: 0 var(--rayon) var(--rayon) 0;
+  white-space: nowrap;
+}
+
+.niveau--critique {
+  color: var(--critique-texte);
+  background: var(--critique-fond);
+  border-left-color: var(--critique-barre);
+}
+.niveau--urgent {
+  color: var(--urgent-texte);
+  background: var(--urgent-fond);
+  border-left-color: var(--urgent-barre);
+}
+.niveau--a-surveiller {
+  color: var(--surveiller-texte);
+  background: var(--surveiller-fond);
+  border-left-color: var(--surveiller-barre);
+}
+.niveau--stable {
+  color: var(--stable-texte);
+  border-left-color: var(--stable-barre);
+}
+
+/* ---------- Valeur vitale : façon moniteur ---------- */
+
+.vitale {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.vitale__nombre {
+  font-family: var(--police-chiffres);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.vitale__unite {
+  font-size: var(--taille-libelle);
+  color: var(--attenue);
+}
+
+.vitale--grande .vitale__nombre {
+  font-size: var(--taille-valeur);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.vitale--critique .vitale__nombre {
+  color: var(--hors-norme-critique);
+}
+.vitale--urgent .vitale__nombre {
+  color: var(--hors-norme-urgent);
+}
+.vitale--a-surveiller .vitale__nombre {
+  color: var(--hors-norme-surveiller);
+}
+
+/* ---------- États : vide, chargement, erreur ---------- */
+
+.vide,
+.chargement {
+  color: var(--attenue);
+  padding: 16px 0;
+  margin: 0;
+}
+
+.message-erreur {
+  border-left: var(--barre-niveau) solid var(--critique-barre);
+  padding: 4px 0 4px 12px;
+  margin: 16px 0;
+  color: var(--encre);
+}
+
+.message-erreur p {
+  margin: 0;
+}
+
+.message-erreur__suivi {
+  font-size: var(--taille-libelle);
+  color: var(--attenue);
+}
+
+.message-erreur .bouton--secondaire {
+  margin-top: 4px;
+}
+
+/* ---------- Tableau de bord ---------- */
+
+.titre-ligne {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.titre-ligne h1 {
+  margin: 0;
+}
+
+.titre-ligne__maj {
+  margin-left: auto;
+  font-size: var(--taille-libelle);
+}
+
+.ligne--cliquable {
+  cursor: pointer;
+}
+
+.ligne--cliquable:hover td {
+  background: #efece4;
+}
+
+.ligne--cliquable.ligne--critique:hover td {
+  background: #fee4e2;
+}
+
+.ligne--cliquable:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+/* Explication : une seule ligne, tronquée ; le texte complet est dans l'infobulle */
+.tableau--tableau-de-bord {
+  table-layout: fixed;
+}
+
+.tableau--tableau-de-bord th {
+  white-space: nowrap;
+}
+
+.tableau--tableau-de-bord th:nth-child(1) { width: 130px; }
+.tableau--tableau-de-bord th:nth-child(2) { width: 220px; }
+.tableau--tableau-de-bord th:nth-child(3) { width: 70px; }
+.tableau--tableau-de-bord th:nth-child(4) { width: 110px; }
+.tableau--tableau-de-bord th:nth-child(6) { width: 160px; }
+.tableau--tableau-de-bord th:nth-child(7) { width: 90px; }
+.tableau--tableau-de-bord th:nth-child(8) { width: 170px; }
+
+/* Dans une ligne, la barre de 4 px est celle de la ligne : l'indicateur n'est que le mot. */
+.tableau .niveau {
+  border-left: 0;
+  padding-left: 8px;
+}
+
+.tableau .niveau--stable {
+  padding-left: 0;
+}
+
+/* Seule la ligne critique est colorée : le nom du patient reste en encre, souligné au survol. */
+.nom-patient {
+  color: var(--encre);
+}
+
+.explication {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--attenue);
+}
+
+.capteur--silencieux {
+  color: var(--hors-norme-critique);
+  font-weight: 500;
+}
+
+/* ---------- Connexion ---------- */
+
+.connexion {
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 18vh var(--marge) 64px;
+}
+
+.connexion__marque {
+  font-size: var(--taille-titre);
+  margin-bottom: 40px;
+}
+
+.erreur-ligne {
+  color: var(--hors-norme-critique);
+  margin: 0 0 16px;
+}
+
+/* ---------- Alertes ---------- */
+
+.onglets {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--filet);
+}
+
+.onglets a {
+  color: var(--attenue);
+  padding: 8px 0 7px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.onglets a:hover {
+  color: var(--encre);
+  text-decoration: none;
+}
+
+.onglets a.actif {
+  color: var(--encre);
+  border-bottom-color: var(--encre);
+}
+
+/* Une alerte : section entre deux filets, barre de niveau à gauche */
+.alerte {
+  padding: 20px 0 20px 20px;
+  border-bottom: 1px solid var(--filet);
+  border-left: var(--barre-niveau) solid var(--stable-barre);
+}
+
+/* Liste des alertes, et à droite l'historique du patient consulté (reste visible en défilant) */
+.alertes-vue { display: flex; align-items: flex-start; gap: 24px; }
+.alertes-vue__liste { flex: 1; min-width: 0; }
+.alerte__tete .lien-bouton { align-self: baseline; }
+
+.alerte--urgent { border-left-color: var(--urgent-barre); }
+.alerte--a-surveiller { border-left-color: var(--surveiller-barre); }
+.alerte--critique { border-left-color: var(--critique-barre); background: var(--critique-teinte); }
+
+.alerte__tete {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.alerte__patient {
+  margin: 0;
+}
+
+.alerte__cree {
+  margin-left: auto;
+}
+
+.alerte__niveaux {
+  margin: 12px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alerte__espace {
+  margin-left: 24px;
+}
+
+.alerte .actions {
+  margin: 16px 0 0;
+}
+
+.alerte .actions .bouton--secondaire {
+  margin-right: 8px;
+}
+
+/* Piste d'escalade : trois étapes sur une ligne */
+.piste-bloc {
+  margin-bottom: 16px;
+}
+
+.piste {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 760px;
+}
+
+.piste__etape {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+  position: relative;
+  color: var(--attenue);
+  border-top: 1px solid var(--filet);
+}
+
+.piste__etape::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--attenue);
+  background: var(--papier);
+}
+
+.piste__etape--atteinte {
+  color: var(--encre);
+}
+
+.piste__etape--trait {
+  border-top-color: var(--encre);
+}
+
+.piste__etape--atteinte::before {
+  background: var(--encre);
+  border-color: var(--encre);
+}
+
+.piste__heure {
+  font-size: var(--taille-libelle);
+  color: var(--attenue);
+}
+
+.piste__echec {
+  color: var(--hors-norme-critique);
+  font-weight: 500;
+}
+
+.piste__note {
+  margin: 12px 0 0;
+  color: var(--attenue);
+}
+
+/* Journal : heure en mono, événement en français */
+.journal {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: var(--taille-libelle);
+  max-width: 760px;
+}
+
+.journal li {
+  display: flex;
+  gap: 16px;
+  padding: 3px 0;
+  color: var(--attenue);
+}
+
+.journal__heure {
+  flex: 0 0 64px;
+}
+
+/* Compte rendu */
+.compte-rendu {
+  margin-top: 16px;
+  max-width: 560px;
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.champ--large {
+  max-width: 560px;
+}
+
+.champ--large textarea {
+  resize: vertical;
+}
+
+/* ---------- Recommandations ---------- */
+
+.motif {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions-ligne {
+  white-space: nowrap;
+}
+
+.actions-ligne .bouton--secondaire {
+  margin-right: 16px;
+}
+
+.sr-seulement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Ligne ouverte par « Accepter » */
+.ligne-ouverte td {
+  padding: 12px 12px 16px;
+  border-left: var(--barre-niveau) solid transparent;
+}
+
+.ligne-ouverte__formulaire {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.champ-ligne {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.champ-ligne input,
+.champ-ligne select {
+  font: inherit;
+  color: var(--encre);
+  background: var(--surface);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon);
+  padding: 6px 10px;
+}
+
+.champ-ligne input[type='date'],
+.champ-ligne input[type='time'] {
+  font-family: var(--police-chiffres);
+}
+
+.ligne-ouverte .erreur-ligne {
+  margin: 10px 0 0;
+}
+
+/* ---------- Agenda ---------- */
+
+.semaines {
+  margin-left: auto;
+  display: flex;
+  gap: 24px;
+}
+
+.agenda-vue {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  max-width: var(--largeur-max);
+}
+
+.agenda {
+  flex: 1;
+  min-width: 0;
+}
+
+.agenda__entete {
+  display: grid;
+  grid-template-columns: 56px repeat(5, 1fr);
+  border-bottom: 1px solid var(--encre);
+}
+
+.agenda__jour {
+  padding: 8px 0 8px 10px;
+  border-top: 2px solid transparent;
+  font-size: var(--taille-libelle);
+  text-transform: uppercase;
+  letter-spacing: var(--espacement-libelle);
+  color: var(--attenue);
+  font-weight: 500;
+}
+
+/* Aujourd'hui : un trait fin teal au-dessus de la colonne */
+.agenda__jour--aujourdhui {
+  border-top-color: var(--action);
+  color: var(--encre);
+}
+
+.agenda__corps {
+  position: relative;
+}
+
+.agenda__trait {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--filet);
+}
+
+.agenda__heure {
+  position: absolute;
+  top: -9px;
+  left: 0;
+  width: 46px;
+  font-size: var(--taille-libelle);
+  color: var(--attenue);
+  background: var(--papier);
+}
+
+.agenda__colonne {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc((100% - 56px) / 5);
+  border-left: 1px solid var(--filet);
+}
+
+.agenda__urgence {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #ece8de;
+}
+
+.agenda__urgence .libelle {
+  color: #595959; /* le gris atténué n'atteignait que 4,36 : 1 sur le fond ombré (NFR-09) */
+  position: absolute;
+  right: 8px;
+  top: 4px;
+}
+
+.rdv {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--surface);
+  border: 1px solid var(--filet);
+  border-radius: 2px;
+  padding: 0 6px;
+  font-size: var(--taille-libelle);
+  line-height: 18px;
+  font-family: inherit;
+  color: var(--encre);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rdv--passe { color: var(--attenue); background: var(--papier); }
+.rdv--choisi { outline: 2px solid var(--action); outline-offset: 0; }
+
+/* À planifier (WEB-06) : colonne à gauche de la semaine, séparée par un filet */
+.planifier { flex: 0 0 250px; border-right: 1px solid var(--filet); padding-right: 20px; }
+.planifier h2 { margin: 6px 0 8px; font-size: var(--taille-titre); }
+.planifier ul { list-style: none; margin: 0; padding: 0; }
+.planifier__entree { border-top: 1px solid var(--filet); }
+.planifier__tete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 0;
+  font: inherit;
+  text-align: left;
+  color: var(--encre);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.planifier__entree--ouverte .planifier__tete strong { color: var(--action); }
+.planifier__choix { display: grid; gap: 10px; padding-bottom: 14px; }
+.planifier__choix p { margin: 0; }
+.planifier__liens { display: flex; justify-content: space-between; }
+
+/* Créneaux libres cliquables et créneau proposé, pendant qu'une recommandation est ouverte */
+.agenda__libre { position: absolute; left: 0; right: 0; padding: 0; background: none; border: 0; cursor: pointer; }
+.agenda__libre:hover, .agenda__libre:focus-visible { outline: 1px dashed var(--action); outline-offset: -2px; }
+.rdv.rdv--propose { border: 1px dashed var(--action); color: var(--action); font-weight: 500; z-index: 1; }
+
+.navigation__compteur {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--rayon);
+  background: var(--action);
+  color: var(--surface);
+  font-size: var(--taille-libelle);
+}
+
+/* Détail d'un rendez-vous : colonne à droite, séparée par un filet (pas de fenêtre modale) */
+.panneau {
+  flex: 0 0 260px;
+  border-left: 1px solid var(--filet);
+  padding-left: 20px;
+}
+.panneau__fermer { float: right; }
+.panneau h2 { margin: 0 0 4px; clear: right; font-size: var(--taille-titre); }
+.panneau__telephone { color: var(--encre); text-decoration: none; }
+.panneau dl { margin: 16px 0 0; }
+.panneau dt { color: var(--attenue); }
+.panneau dd { margin: 2px 0 14px; }
+.panneau--historique {
+  flex-basis: 400px;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding-top: 16px;
+}
+
+/* ---------- Patient et patients ---------- */
+
+.patient-tete { padding: 8px 0 20px; border-bottom: 1px solid var(--filet); }
+.telephone {
+  display: inline-block;
+  margin: 6px 0 2px;
+  font-size: var(--taille-titre);
+  font-weight: 500;
+  color: var(--encre);
+  text-decoration: none;
+}
+.telephone:hover { color: var(--action); }
+.patient-tete__adresse { margin: 0 0 8px; }
+.patient-tete__explication { margin: 0; max-width: 90ch; }
+
+.moniteur { padding: 16px 0 8px; }
+.moniteur__cellules {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--filet);
+  border-bottom: 1px solid var(--filet);
+}
+.moniteur__cellule {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 16px;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--filet);
+  border-bottom: 3px solid transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.moniteur__cellule:first-child { border-left: 0; padding-left: 0; }
+.moniteur__cellule--choisie { border-bottom-color: var(--encre); }
+.moniteur__cellule:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+.capteur-etat { margin: 10px 0 0; }
+.moniteur__cellule:disabled { cursor: default; }
+.liste-lignes a, .bloc > p > a { display: inline-block; padding: 3px 0; }
+
+.detail { margin: 8px 0 0; padding: 12px 0 4px; }
+.detail__zone { width: 100%; }
+.detail__depuis { margin: 4px 0 0; }
+.sparkline { display: block; align-self: stretch; min-width: 0; }
+
+.deux-colonnes {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 48px;
+  margin-top: 24px;
+  align-items: start;
+}
+.bloc { margin-bottom: 32px; }
+.bloc h2 { font-size: var(--taille-titre); margin: 0 0 12px; }
+.bloc__sous-titre { margin: 20px 0 6px; }
+.tableau--compact th, .tableau--compact td { padding: 8px 12px 8px 0; }
+.modification-fiche { display: grid; gap: 12px; margin-top: 12px; max-width: 560px; }
+.champ--large textarea, .champ--large input { width: 100%; }
+
+.liste-lignes { list-style: none; margin: 0 0 12px; padding: 0; }
+.liste-lignes > li {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.historique > li { display: block; padding: 0; }
+.historique__tete {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 0;
+  font: inherit;
+  text-align: left;
+  color: var(--encre);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.historique__chevron { margin-left: auto; color: var(--attenue); }
+.historique__detail { padding: 0 0 12px; }
+.historique__detail p { margin: 0 0 8px; }
+.historique__detail dl { margin: 8px 0 0; }
+.historique__detail dt { color: var(--attenue); }
+.historique__detail dd { margin: 2px 0 8px; }
+
+.fiche-saisie { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; max-width: 560px; display: grid; gap: 8px; }
+.fiche-saisie p { margin: 0; }
+.fiche-saisie__traitement { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 3fr) 90px; gap: 8px; align-items: center; }
+.fiche-saisie__traitement input:not([type]) { min-width: 0; font: inherit; color: var(--encre); background: var(--surface); border: 1px solid var(--filet); border-radius: var(--rayon); padding: 7px 10px; }
+.fiche-saisie__traitement .case { margin: 0; }
+.fiche-saisie__traitement input:disabled { text-decoration: line-through; }
+
+.navigation__compteur--alerte { background: var(--hors-norme-critique); }
+.signal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 40px;
+  color: var(--hors-norme-critique);
+  background: var(--surface);
+  border-bottom: 2px solid var(--hors-norme-critique);
+}
+
+.anomalies { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.anomalie {
+  padding: 0 6px;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon);
+  font-size: var(--taille-libelle);
+  white-space: nowrap;
+  color: var(--encre);
+}
+.anomalie--critique { color: var(--hors-norme-critique); border-color: var(--hors-norme-critique); }
+.anomalie--urgent { color: var(--hors-norme-urgent); border-color: var(--hors-norme-urgent); }
+.anomalie--a-surveiller { color: var(--hors-norme-surveiller); border-color: var(--hors-norme-surveiller); }
+.tendance { font-weight: 500; white-space: nowrap; }
+
+.alerte__non-traitee { margin-left: 16px; color: var(--hors-norme-critique); }
+.alerte__actuel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.alerte__ambulance { font-weight: 500; margin: 12px 0 0; }
+
+.panneau__actions, .panneau__formulaire { display: grid; gap: 10px; justify-items: start; }
+
+.periodes { display: flex; align-items: baseline; gap: 16px; margin-top: 6px; }
+.periodes--choisie { color: var(--encre); font-weight: 500; text-decoration: underline; }
+.patient-tete__imprimer { float: right; }
+.impression-seule { display: none; }
+
+@media print {
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .barre-haut, .signal, .periodes, .actions, .bouton, .lien-bouton:not(.historique__tete), .historique__chevron { display: none !important; }
+  .impression-seule { display: block; }
+  .contenu { padding: 0; }
+  .deux-colonnes { display: block; }
+  .bloc, .moniteur, .detail { break-inside: avoid; }
+}
+
+.bilan { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; }
+.bilan dt { color: var(--attenue); }
+.bilan dd { margin: 4px 0 0; font-size: 26px; }
+/* Un chiffre ne prend sa couleur que s'il n'est pas nul. */
+.bilan__chiffre { padding: 8px 12px; border-left: var(--barre-niveau) solid var(--filet); background: var(--surface); }
+.bilan__chiffre--critique { border-left-color: var(--critique-barre); background: var(--critique-teinte); }
+.bilan__chiffre--critique dd { color: var(--critique-barre); }
+.bilan__chiffre--urgent { border-left-color: var(--urgent-barre); background: var(--urgent-fond); }
+.bilan__chiffre--urgent dt, .bilan__chiffre--urgent dd { color: var(--urgent-texte); }
+.bilan__chiffre--surveiller { border-left-color: var(--surveiller-barre); background: var(--surveiller-fond); }
+.bilan__chiffre--surveiller dt, .bilan__chiffre--surveiller dd { color: var(--surveiller-texte); }
+.bilan__chiffre--fait { border-left-color: var(--fait-texte); background: var(--fait-fond); }
+.bilan__chiffre--fait dd { color: var(--fait-texte); }
+.bilan__statut { padding: 2px 8px; border-radius: var(--rayon); font-weight: 500; }
+.bilan__statut--critique { color: var(--critique-barre); background: var(--surface); border: 1px solid var(--critique-barre); }
+.bilan__statut--surveiller { color: var(--surveiller-texte); background: var(--surveiller-fond); }
+.bilan__statut--fait { color: var(--fait-texte); background: var(--fait-fond); }
+.tableau--bilan td:first-child { border-left: var(--barre-niveau) solid var(--filet); }
+.tableau--bilan .ligne--critique td:first-child { border-left-color: var(--critique-barre); }
+.tableau--bilan .ligne--urgent td:first-child { border-left-color: var(--urgent-barre); }
+.tableau--bilan .ligne--a-surveiller td:first-child { border-left-color: var(--surveiller-barre); }
+
+.recherche { margin-left: auto; }
+.recherche input {
+  width: 240px;
+  padding: 8px 10px;
+  font: inherit;
+  border: 1px solid var(--filet);
+  border-radius: 2px;
+  background: var(--surface);
+}
+.titre-ligne .bouton { margin-left: 16px; }
+.nom-patient { display: inline-block; padding: 3px 0; color: var(--encre); text-decoration: none; font-weight: 500; }
+.nom-patient:hover { color: var(--action); text-decoration: underline; }
+.tableau--patients th:nth-child(1) { width: 260px; }
+.tableau--patients th:nth-child(2) { width: 200px; }
+.tableau--patients th:nth-child(3) { width: 170px; }
+.tableau--patients th:nth-child(4) { width: 120px; }
+
+.formulaire-patient { padding: 12px 0; }
+.formulaire-patient__champs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  gap: 12px 24px;
+  margin-bottom: 16px;
+  align-items: start;
+}
+.formulaire-patient .champ-ligne { display: flex; flex-direction: column; gap: 4px; }
+.formulaire-patient .champ-ligne input { width: 100%; box-sizing: border-box; }
+.champ-ligne--large { grid-column: span 2; }
+.champ-ligne--erreur input { border-color: var(--hors-norme-critique); }
+.ligne-ouverte--bloc { padding: 4px 16px; margin: 16px 0; border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
+.confirmation { margin: 8px 0; }
+.pagination { margin-top: 16px; }
+
+.journal--large .journal__heure--date { width: 170px; flex: none; white-space: nowrap; }
+
+/* Les champs date et heure reçoivent le focus par segments : le cadre suit le champ entier. */
+input[type='date']:focus-within,
+input[type='time']:focus-within {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+
+/* Choix d'un créneau sous une alerte : un filet, pas de carte */
+.reservation { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--filet); }
+.reservation__propose { margin: 0 0 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.reservation__champs { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-bottom: 12px; }
+.reservation__motif { flex: 1; min-width: 260px; }
+.reservation__motif input { width: 100%; }
+
+/* ---------- Téléphone : une seule colonne ; barre, tableaux et agenda défilent dans leur propre largeur ---------- */
+@media (max-width: 700px) {
+  :root { --marge: 14px; }
+  .barre-haut__interieur { height: auto; flex-wrap: wrap; gap: 0 16px; padding-top: 8px; }
+  .navigation { order: 3; flex: 0 0 100%; min-width: 0; gap: 18px; overflow-x: auto; white-space: nowrap; }
+  .navigation a { padding: 10px 0 8px; }
+  .medecin { flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
+  .medecin__role { display: none; }
+  .signal { padding: 10px var(--marge); }
+  .contenu { padding-top: 20px; }
+  .titre-ligne { flex-wrap: wrap; }
+  .recherche, .semaines, .titre-ligne__maj { margin-left: 0; }
+
+  .actions { flex-wrap: wrap; gap: 10px; }
+  .alerte { padding-left: 12px; }
+  .alerte__tete, .alerte__niveaux { flex-wrap: wrap; gap: 6px 12px; }
+  .alerte__cree { margin-left: 0; }
+
+  .alertes-vue, .agenda-vue { flex-direction: column; align-items: stretch; }
+  .panneau, .panneau--historique, .planifier {
+    flex-basis: auto;
+    position: static;
+    max-height: none;
+    border: 0;
+    border-top: 1px solid var(--filet);
+    padding: 12px 0 0;
+  }
+  .agenda { overflow-x: auto; }
+  .agenda__entete, .agenda__corps { min-width: 640px; }
+
+  .tableau { display: block; overflow-x: auto; position: relative; } /* contient aussi les libellés masqués */
+  .moniteur__cellules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .moniteur__cellule { padding-left: 10px; }
+  .deux-colonnes { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .fiche-saisie__traitement { grid-template-columns: minmax(0, 1fr); }
+}

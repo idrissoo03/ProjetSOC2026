@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: tn.enicarthage.hopital.constantes.SilenceCapteurTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.136 s -- in tn.enicarthage.hopital.constantes.SilenceCapteurTest

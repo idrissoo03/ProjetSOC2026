@@ -1,0 +1,16 @@
+# Profil DEGRADATION : saturation et respiration surtout.
+nom: degradation-respiratoire
+description: Le score monte de 0 à 8, atteinte respiratoire
+frequenceCardiaque:    { min: 64, max: 82 }
+saturation:            { min: 96, max: 99 }
+temperature:           { min: 36.5, max: 37.4 }
+tensionSystolique:     { min: 115, max: 135 }
+frequenceRespiratoire: { min: 13, max: 18 }
+evolution:
+  apresSecondes: 60
+  dureeSecondes: 480
+  frequenceCardiaque:    { min: 112, max: 120 }
+  saturation:            { min: 92, max: 93 }
+  temperature:           { min: 38.2, max: 38.6 }
+  tensionSystolique:     { min: 114, max: 122 }
+  frequenceRespiratoire: { min: 25, max: 27 }

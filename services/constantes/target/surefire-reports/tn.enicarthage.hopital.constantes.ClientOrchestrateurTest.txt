@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: tn.enicarthage.hopital.constantes.ClientOrchestrateurTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.416 s -- in tn.enicarthage.hopital.constantes.ClientOrchestrateurTest

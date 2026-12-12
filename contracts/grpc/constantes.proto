@@ -1,0 +1,59 @@
+// Contrat gRPC du service Constantes vitales (phase 2 section 5).
+// Référence unique : le service et le simulateur génèrent leur code à partir de ce fichier.
+syntax = "proto3";
+
+package hopital.constantes.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "tn.enicarthage.hopital.constantes.grpc";
+option java_multiple_files = true;
+
+service Constantes {
+  // Une mesure isolée (CON-01)
+  rpc EnvoyerMesure(Mesure) returns (AccuseMesure);
+  // Un flux continu de mesures d’un même capteur (CON-02)
+  rpc EnvoyerMesures(stream Mesure) returns (ResumeEnvoi);
+  // Dernière mesure d’un capteur (CON-06)
+  rpc DerniereMesure(CapteurRequete) returns (Mesure);
+  // Historique sur une période, renvoyé en flux (CON-07)
+  rpc Historique(HistoriqueRequete) returns (stream Mesure);
+  // État d’un capteur : actif ou silencieux (CON-08)
+  rpc StatutCapteur(CapteurRequete) returns (StatutCapteurReponse);
+}
+
+message Mesure {
+  string capteur_id = 1;
+  google.protobuf.Timestamp horodatage = 2;
+  int32 frequence_cardiaque = 3;      // bpm
+  int32 saturation = 4;               // %
+  double temperature = 5;             // °C
+  int32 tension_systolique = 6;       // mmHg
+  int32 frequence_respiratoire = 7;   // resp/min
+}
+
+message AccuseMesure {
+  string mesure_id = 1;
+  google.protobuf.Timestamp recu_le = 2;
+}
+
+message ResumeEnvoi {
+  int32 acceptees = 1;
+  int32 rejetees = 2;
+}
+
+message CapteurRequete {
+  string capteur_id = 1;
+}
+
+message HistoriqueRequete {
+  string capteur_id = 1;
+  google.protobuf.Timestamp debut = 2;
+  google.protobuf.Timestamp fin = 3;
+}
+
+message StatutCapteurReponse {
+  string capteur_id = 1;
+  bool silencieux = 2;
+  google.protobuf.Timestamp derniere_mesure = 3;
+}

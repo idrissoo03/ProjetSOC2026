@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: tn.enicarthage.hopital.patients.PatientsApiTest
+-------------------------------------------------------------------------------
+Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.706 s -- in tn.enicarthage.hopital.patients.PatientsApiTest

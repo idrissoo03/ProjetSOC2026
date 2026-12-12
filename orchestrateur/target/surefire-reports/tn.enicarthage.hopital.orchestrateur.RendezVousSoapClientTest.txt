@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: tn.enicarthage.hopital.orchestrateur.RendezVousSoapClientTest
+-------------------------------------------------------------------------------
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.478 s -- in tn.enicarthage.hopital.orchestrateur.RendezVousSoapClientTest

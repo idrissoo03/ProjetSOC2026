@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: tn.enicarthage.hopital.simulateur.ChargeurConfigurationTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.443 s -- in tn.enicarthage.hopital.simulateur.ChargeurConfigurationTest

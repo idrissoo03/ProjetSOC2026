@@ -1,0 +1,168 @@
+scalar DateTime
+
+enum Niveau { STABLE A_SURVEILLER URGENT CRITIQUE }
+enum StatutAlerte { OUVERTE DECIDEE CLOTUREE }
+enum DecisionAlerte { AMBULANCE_DEMANDEE RENDEZ_VOUS_PLANIFIE FAUSSE_ALERTE }
+enum StatutRecommandation { PROPOSEE ACCEPTEE REFUSEE }
+enum FormeRendezVous { URGENCES PRESENTIEL TELECONSULTATION }
+enum TypeNotification { ALERTE_MEDECIN RELANCE_MEDECIN TRANSMISSION_GARDE APPEL_LANCE DECISION AMBULANCE COMPTE_RENDU CLOTURE PALIER }
+enum StatutNotification { ENVOYE ECHEC }
+enum TypeDestinataire { MEDECIN GARDE }
+
+type PointsConstante {
+  constante: String!   # frequenceCardiaque, saturation, temperature,
+  valeur: Float!       # tensionSystolique ou frequenceRespiratoire
+  points: Int!
+}
+
+type Evaluation {
+  id: ID!
+  patientId: ID!
+  horodatage: DateTime!
+  details: [PointsConstante!]!
+  scoreTotal: Int!
+  niveau: Niveau!
+  aggravation: Boolean!
+  explication: String!
+}
+
+type ActionAutomatique {
+  action: String!
+  reussie: Boolean!
+  detail: String
+  date: DateTime!
+}
+
+type Notification {
+  id: ID!
+  alerteId: ID!
+  destinataire: TypeDestinataire!
+  telephone: String!
+  type: TypeNotification!
+  contenu: String!
+  statut: StatutNotification!
+  envoyeLe: DateTime!
+}
+
+type Alerte {
+  id: ID!
+  patientId: ID!
+  medecinId: ID!                                  # médecin référent
+  niveau: Niveau!
+  statut: StatutAlerte!
+  creeLe: DateTime!
+  decision: DecisionAlerte
+  decisionLe: DateTime
+  palier: Int!
+  palierLe: DateTime
+  transmiseGardeLe: DateTime
+  clotureeLe: DateTime
+  niveauActuel: Niveau!
+  etatAmeliore: Boolean!
+  pauseJusqua: DateTime
+  compteRendu: CompteRendu
+  actionsAutomatiques: [ActionAutomatique!]!
+  commentaire: String
+  evaluation: Evaluation!
+}
+
+type Recommandation {
+  id: ID!
+  patientId: ID!
+  delaiMaxHeures: Int!
+  forme: FormeRendezVous!
+  motif: String!
+  creneauProposeDebut: DateTime
+  statut: StatutRecommandation!
+  decideeLe: DateTime
+  rendezVousId: ID
+  evaluation: Evaluation!
+}
+
+type CompteRendu {
+  alerteId: ID!
+  aucunChangement: Boolean!
+  resume: String
+  medecinId: ID!
+  date: DateTime!
+}
+
+type PatientSuivi {
+  patientId: ID!
+  derniereEvaluation: Evaluation
+  alertesOuvertes: Int!
+  recommandationEnCours: Recommandation
+}
+
+type Query {
+  patientsParPriorite(medecinId: ID!): [PatientSuivi!]!       # ALE-04
+  patient(patientId: ID!): PatientSuivi                        # ALE-05
+  evaluations(patientId: ID!, limite: Int = 20): [Evaluation!]!
+  alertes(medecinId: ID, statut: StatutAlerte, niveau: Niveau,
+          patientId: ID, depuis: DateTime): [Alerte!]!         # ALE-06
+  recommandationsEnAttente(medecinId: ID!): [Recommandation!]! # ALE-10
+  notifications(alerteId: ID!): [Notification!]!               # ALE-14
+  alerte(id: ID!): Alerte                                      # ALE-06, ALE-11 : null si inconnue
+  recommandation(id: ID!): Recommandation                      # ALE-10, ALE-11 : null si inconnue
+}
+
+input PointsConstanteEntree { constante: String!, valeur: Float!, points: Int! }
+
+input ActionAutomatiqueEntree { action: String!, reussie: Boolean!, detail: String }
+
+input NotificationEntree {
+  alerteId: ID!
+  destinataire: TypeDestinataire!
+  telephone: String!
+  type: TypeNotification!
+  contenu: String!
+  statut: StatutNotification!
+}
+
+input EvaluationEntree {
+  patientId: ID!
+  medecinId: ID!
+  horodatage: DateTime!
+  details: [PointsConstanteEntree!]!
+  scoreTotal: Int!
+  niveau: Niveau!
+  aggravation: Boolean!
+  explication: String!
+}
+
+input CompteRenduEntree {
+  aucunChangement: Boolean!
+  resume: String
+}
+
+input RecommandationEntree {
+  patientId: ID!
+  medecinId: ID!
+  evaluationId: ID!
+  delaiMaxHeures: Int!
+  forme: FormeRendezVous!
+  motif: String!
+  creneauProposeDebut: DateTime
+}
+
+type Mutation {
+  enregistrerEvaluation(entree: EvaluationEntree!): Evaluation!        # ALE-01
+  # null : alerte ouverte, ou décision de moins de 15 min, de niveau égal ou supérieur pour ce patient
+  creerAlerte(evaluationId: ID!): Alerte                                # ALE-02, ALE-03
+  deciderAlerte(id: ID!, decision: DecisionAlerte!, commentaire: String): Alerte!          # ALE-07
+  cloturerAlerte(id: ID!): Alerte!                                      # ALE-08
+  enregistrerRecommandation(entree: RecommandationEntree!): Recommandation! # ALE-09
+  accepterRecommandation(id: ID!, rendezVousId: ID!): Recommandation!
+  refuserRecommandation(id: ID!): Recommandation!
+  escaladerAlerte(id: ID!, palier: Int!): Alerte!
+  suspendreEscalade(id: ID!): Alerte!                                   # APPEL_LANCE : pause
+  enregistrerCompteRendu(id: ID!, entree: CompteRenduEntree!): Alerte!  # clôture
+  requalifierAlerte(id: ID!): Alerte!                                   # ALE-13, Urgent vers Critique
+  enregistrerActionAutomatique(alerteId: ID!, entree: ActionAutomatiqueEntree!): Alerte!  # ALE-13
+  enregistrerNotification(entree: NotificationEntree!): Notification!   # ALE-14
+}
+
+# Facultatif, plus tard (ALE-12)
+# type Subscription {
+#   nouvelleAlerte(medecinId: ID!): Alerte!
+# }

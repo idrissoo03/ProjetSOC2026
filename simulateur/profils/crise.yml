@@ -1,0 +1,16 @@
+# Profil CRISE (phase 2 section 14) : normal 30 s, puis critique.
+nom: crise
+description: Valeurs normales puis chute brutale, score 14
+frequenceCardiaque:    { min: 64, max: 82 }
+saturation:            { min: 96, max: 99 }
+temperature:           { min: 36.5, max: 37.4 }
+tensionSystolique:     { min: 115, max: 135 }
+frequenceRespiratoire: { min: 13, max: 18 }
+evolution:
+  apresSecondes: 30
+  dureeSecondes: 0
+  frequenceCardiaque:    { min: 132, max: 140 }
+  saturation:            { min: 87, max: 90 }
+  temperature:           { min: 39.2, max: 39.6 }
+  tensionSystolique:     { min: 84, max: 90 }
+  frequenceRespiratoire: { min: 25, max: 28 }

@@ -1,0 +1,10 @@
+# Profil STABLE (phase 2 section 14) : valeurs normales qui varient légèrement.
+# Chaque plage est entièrement dans la zone 0 point du tableau de la phase 1
+# section 7 : score total 0, niveau STABLE.
+nom: stable
+description: Valeurs normales qui varient légèrement
+frequenceCardiaque:    { min: 64, max: 82 }      # bpm, 0 point de 51 à 90
+saturation:            { min: 96, max: 99 }      # %, 0 point à partir de 96
+temperature:           { min: 36.5, max: 37.4 }  # °C, 0 point de 36,1 à 38,0
+tensionSystolique:     { min: 115, max: 135 }    # mmHg, 0 point de 111 à 219
+frequenceRespiratoire: { min: 13, max: 18 }      # resp/min, 0 point de 12 à 20

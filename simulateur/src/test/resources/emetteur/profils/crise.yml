@@ -1,0 +1,7 @@
+nom: crise
+description: crise constante
+frequenceCardiaque:    { min: 132, max: 140 }
+saturation:            { min: 87, max: 90 }
+temperature:           { min: 39.2, max: 39.6 }
+tensionSystolique:     { min: 84, max: 90 }
+frequenceRespiratoire: { min: 25, max: 28 }

@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:constantes;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password: ""
+
+grpc:
+  server:
+    port: -1                       # pas de port réseau en test
+    in-process-name: constantes-test
+
+server:
+  port: 0
+
+constantes:
+  orchestrateur-url: http://localhost:1   # inutilisé : le client est simulé

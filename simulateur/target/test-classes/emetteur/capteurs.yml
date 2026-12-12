@@ -1,0 +1,7 @@
+# Scénario fixe pour EmetteurMesuresTest, indépendant des réglages de la démonstration.
+capteurs:
+  CAPT-001: stable
+  CAPT-002: stable
+  CAPT-003: crise
+  CAPT-004: stable
+  CAPT-005: stable

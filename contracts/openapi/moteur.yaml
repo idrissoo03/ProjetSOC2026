@@ -1,0 +1,222 @@
+openapi: 3.0.1
+info:
+  title: Moteur de priorisation
+  description: >-
+    Service REST sans état qui calcule le score, le niveau de gravité,
+    l'explication et la recommandation d'une mesure (phase 1 section 7,
+    phase 2 section 6). Aide à la décision, non validée médicalement.
+  version: v1
+servers:
+  - url: http://moteur:8085
+paths:
+  /evaluations:
+    post:
+      tags: [Evaluations]
+      summary: Calculer score, niveau, explication et recommandation d'une mesure
+      operationId: evaluer
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationRequete'
+      responses:
+        '200':
+          description: Évaluation calculée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evaluation'
+        '400':
+          description: Champ manquant ou valeur impossible (DONNEES_INVALIDES)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /configuration:
+    get:
+      tags: [Configuration]
+      summary: Lire les seuils et les délais actuellement utilisés
+      operationId: lireConfiguration
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Configuration courante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Configuration'
+components:
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Identifiant de suivi ; créé par le moteur s'il est absent et renvoyé dans la réponse.
+      schema:
+        type: string
+  schemas:
+    EvaluationRequete:
+      type: object
+      required: [mesure]
+      properties:
+        capteurId:
+          type: string
+          example: CAP-001
+        horodatage:
+          type: string
+          format: date-time
+          example: '2026-11-29T10:15:00Z'
+        mesure:
+          $ref: '#/components/schemas/Mesure'
+        scoresPrecedents:
+          type: array
+          description: Les deux derniers scores du patient, du plus ancien au plus récent (TRI-04).
+          maxItems: 2
+          items:
+            type: integer
+            format: int32
+            minimum: 0
+          example: [6, 7]
+    Mesure:
+      type: object
+      required: [frequenceCardiaque, saturation, temperature, tensionSystolique, frequenceRespiratoire]
+      properties:
+        frequenceCardiaque:
+          type: integer
+          format: int32
+          minimum: 0
+          description: bpm
+          example: 118
+        saturation:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+          description: '%'
+          example: 93
+        temperature:
+          type: number
+          format: double
+          minimum: 0
+          description: °C, une décimale
+          example: 38.6
+        tensionSystolique:
+          type: integer
+          format: int32
+          minimum: 0
+          description: mmHg
+          example: 98
+        frequenceRespiratoire:
+          type: integer
+          format: int32
+          minimum: 0
+          description: resp/min
+          example: 22
+    Evaluation:
+      type: object
+      required: [scoreTotal, niveau, aggravation, details, explication]
+      properties:
+        scoreTotal:
+          type: integer
+          format: int32
+          example: 9
+        niveau:
+          $ref: '#/components/schemas/Niveau'
+        aggravation:
+          type: boolean
+          description: Vrai si les deux scores précédents et le score actuel augmentent strictement (TRI-04).
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetailConstante'
+        explication:
+          type: string
+          example: 'Score 9 (CRITIQUE) : fréquence cardiaque 118 bpm (2 points), saturation 93 % (2 points), température 38,6 °C (1 point), tension systolique 98 mmHg (2 points), fréquence respiratoire 22 resp/min (2 points).'
+        recommandation:
+          $ref: '#/components/schemas/Recommandation'
+    DetailConstante:
+      type: object
+      required: [constante, valeur, points]
+      properties:
+        constante:
+          type: string
+          enum: [frequenceCardiaque, saturation, temperature, tensionSystolique, frequenceRespiratoire]
+        valeur:
+          type: number
+          format: double
+        points:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 3
+    Recommandation:
+      type: object
+      nullable: true
+      description: null pour le niveau STABLE sans aggravation.
+      required: [delaiMaxHeures, forme, motif]
+      properties:
+        delaiMaxHeures:
+          type: integer
+          format: int32
+          example: 0
+        forme:
+          $ref: '#/components/schemas/Forme'
+        motif:
+          type: string
+          example: Contact immédiat ou ambulance
+    Niveau:
+      type: string
+      enum: [CRITIQUE, URGENT, A_SURVEILLER, STABLE]
+    Forme:
+      type: string
+      enum: [URGENCES, PRESENTIEL, TELECONSULTATION]
+    Configuration:
+      type: object
+      required: [seuils, recommandations]
+      properties:
+        seuils:
+          type: object
+          description: Paliers par constante, triés par valeur maximale croissante ; le dernier palier n'a pas de maximum.
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Palier'
+        recommandations:
+          type: object
+          description: Recommandation de départ par niveau (STABLE absent).
+          additionalProperties:
+            $ref: '#/components/schemas/Recommandation'
+    Palier:
+      type: object
+      required: [points]
+      properties:
+        max:
+          type: number
+          format: double
+          description: Valeur maximale incluse ; absente pour le dernier palier.
+        points:
+          type: integer
+          format: int32
+    Erreur:
+      type: object
+      required: [code, message, details, correlationId, horodatage]
+      properties:
+        code:
+          type: string
+          example: DONNEES_INVALIDES
+        message:
+          type: string
+          example: Champ manquant ou valeur impossible.
+        details:
+          type: array
+          items:
+            type: string
+        correlationId:
+          type: string
+        horodatage:
+          type: string
+          format: date-time

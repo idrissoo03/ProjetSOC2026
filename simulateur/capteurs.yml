@@ -1,0 +1,14 @@
+# Capteur -> profil du simulateur. Un capteur par patient de démonstration (phase 2 section 14) :
+# quatre stables, trois en dégradation, deux en crise, un qui se tait.
+# CRISE_CAPTEUR=<id> passe un de ces capteurs sur le profil « crise » au démarrage.
+capteurs:
+  CAPT-001: stable
+  CAPT-002: stable
+  CAPT-003: crise
+  CAPT-004: stable
+  CAPT-005: degradation-cardiaque
+  CAPT-006: stable
+  CAPT-007: degradation-respiratoire
+  CAPT-008: crise-tardive
+  CAPT-009: degradation-infectieuse
+  CAPT-010: silence

@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: simulateur
+  main:
+    web-application-type: none     # application en ligne de commande, sans serveur web
+
+simulateur:
+  repertoire: ${SIMULATEUR_REPERTOIRE:.}            # contient capteurs.yml et profils/
+  intervalle: ${SIMULATEUR_INTERVALLE_SECONDES:5}s
+  crise-capteur: ${CRISE_CAPTEUR:}
+
+grpc:
+  client:
+    constantes:
+      address: static://${CONSTANTES_GRPC:localhost:9090}
+      negotiation-type: plaintext
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.simulateur.config.JournalJsonFormatter

@@ -1,0 +1,51 @@
+# Seuils du score (phase 1 section 7) et recommandations (phase 2 section 6).
+# Seuils indicatifs inspirés de NEWS2, non validés médicalement.
+#
+# Pour chaque constante, les paliers sont lus dans l'ordre : le premier dont
+# « max » (inclus) est supérieur ou égal à la valeur donne les points ; le
+# dernier palier n'a pas de « max ».
+moteur:
+  seuils:
+    frequenceCardiaque:        # bpm
+      - { max: 40, points: 3 }
+      - { max: 50, points: 1 }
+      - { max: 90, points: 0 }
+      - { max: 110, points: 1 }
+      - { max: 130, points: 2 }
+      - { points: 3 }
+    saturation:                # %
+      - { max: 91, points: 3 }
+      - { max: 93, points: 2 }
+      - { max: 95, points: 1 }
+      - { points: 0 }
+    temperature:               # °C
+      - { max: 35.0, points: 3 }
+      - { max: 36.0, points: 1 }
+      - { max: 38.0, points: 0 }
+      - { max: 39.0, points: 1 }
+      - { points: 2 }
+    tensionSystolique:         # mmHg
+      - { max: 90, points: 3 }
+      - { max: 100, points: 2 }
+      - { max: 110, points: 1 }
+      - { max: 219, points: 0 }
+      - { points: 3 }
+    frequenceRespiratoire:     # resp/min
+      - { max: 8, points: 3 }
+      - { max: 11, points: 1 }
+      - { max: 20, points: 0 }
+      - { max: 24, points: 2 }
+      - { points: 3 }
+  recommandations:
+    CRITIQUE:
+      delaiMaxHeures: 0
+      forme: URGENCES
+      motif: Contact immédiat ou ambulance
+    URGENT:
+      delaiMaxHeures: 24
+      forme: PRESENTIEL
+      motif: Consultation sous 24 heures
+    A_SURVEILLER:
+      delaiMaxHeures: 168
+      forme: TELECONSULTATION
+      motif: Rendez-vous de contrôle sous 7 jours

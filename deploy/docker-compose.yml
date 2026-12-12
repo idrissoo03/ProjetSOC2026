@@ -1,0 +1,199 @@
+# Plateforme complète (phase 2, sections 2 et 13) :
+#   cp deploy/.env.example deploy/.env
+#   docker compose -f deploy/docker-compose.yml up --build
+# Profils : --profile demo (simulateur), --profile dev (ports de chaque service publiés).
+# Par défaut, seuls la Gateway (8080) et le client Web (3000) sont publiés.
+
+name: hopital
+
+x-sante: &sante
+  interval: 10s
+  timeout: 3s
+  retries: 10
+  start_period: 60s
+
+x-base: &base
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+      - donnees:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      <<: *sante
+      start_period: 10s
+
+  patients:
+    build: ../services/patients
+    environment:
+      <<: *base
+      ALERTES_URL: ${ALERTES_URL}   # droit du médecin de garde (GAT-07)
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8081/actuator/health || exit 1"]
+      <<: *sante
+
+  alertes:
+    build: {context: .., dockerfile: services/alertes/Dockerfile}
+    environment:
+      <<: *base
+      ESCALADE_PAUSE_APPEL_MINUTES: ${ESCALADE_PAUSE_APPEL_MINUTES:-5}   # ORC-11
+      ALERTES_SILENCE_DECISION_MINUTES: ${ALERTES_SILENCE_DECISION_MINUTES:-15}   # ALE-03
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/actuator/health || exit 1"]
+      <<: *sante
+
+  rendez-vous:
+    build: {context: .., dockerfile: services/rendez-vous/Dockerfile}
+    environment:
+      <<: *base
+      PATIENTS_URL: ${PATIENTS_URL}
+    depends_on:
+      postgres: {condition: service_healthy}
+      patients: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8082/actuator/health || exit 1"]
+      <<: *sante
+
+  constantes:
+    build: {context: .., dockerfile: services/constantes/Dockerfile}
+    environment:
+      <<: *base
+      ORCHESTRATEUR_URL: ${ORCHESTRATEUR_URL}
+      CAPTEUR_SILENCE_SECONDES: ${CAPTEUR_SILENCE_SECONDES}
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8084/actuator/health || exit 1"]
+      <<: *sante
+
+  moteur:
+    build: ../services/moteur
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8085/actuator/health || exit 1"]
+      <<: *sante
+
+  orchestrateur:
+    build: {context: .., dockerfile: orchestrateur/Dockerfile}
+    environment:
+      PATIENTS_URL: ${PATIENTS_URL}
+      MOTEUR_URL: ${MOTEUR_URL}
+      ALERTES_URL: ${ALERTES_URL}
+      RDV_URL: ${RDV_URL}
+      CONSTANTES_GRPC: ${CONSTANTES_GRPC}
+      SMS_MODE: ${SMS_MODE}
+      SMS_FOURNISSEUR_URL: ${SMS_FOURNISSEUR_URL}
+      SMS_FOURNISSEUR_CLE: ${SMS_FOURNISSEUR_CLE}
+      AMBULANCE_MODE: ${AMBULANCE_MODE}
+      ESCALADE_CRITIQUE_MINUTES: ${ESCALADE_CRITIQUE_MINUTES}
+      ESCALADE_VERIFICATION_SECONDES: ${ESCALADE_VERIFICATION_SECONDES}
+      ESCALADE_URGENT_MINUTES: ${ESCALADE_URGENT_MINUTES}
+    depends_on:
+      patients: {condition: service_healthy}
+      alertes: {condition: service_healthy}
+      rendez-vous: {condition: service_healthy}
+      constantes: {condition: service_healthy}
+      moteur: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8090/actuator/health || exit 1"]
+      <<: *sante
+
+  gateway:
+    build: {context: .., dockerfile: gateway/Dockerfile}
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_DUREE_MINUTES: ${JWT_DUREE_MINUTES}
+      PATIENTS_URL: ${PATIENTS_URL}
+      ALERTES_URL: ${ALERTES_URL}
+      ORCHESTRATEUR_URL: ${ORCHESTRATEUR_URL}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      patients: {condition: service_healthy}
+      alertes: {condition: service_healthy}
+      orchestrateur: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health || exit 1"]
+      <<: *sante
+
+  web:
+    build: ../web
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/sante"]
+      <<: *sante
+    depends_on:
+      gateway: {condition: service_healthy}
+
+  simulateur:
+    build: {context: .., dockerfile: simulateur/Dockerfile}
+    profiles: [demo]
+    environment:
+      CONSTANTES_GRPC: ${CONSTANTES_GRPC}
+      SIMULATEUR_INTERVALLE_SECONDES: ${SIMULATEUR_INTERVALLE_SECONDES}
+      CRISE_CAPTEUR: ${CRISE_CAPTEUR:-}
+    depends_on:
+      constantes: {condition: service_healthy}
+
+  # --profile seed : charge l'historique fictif de seed/ (une seule fois utile, sans rien effacer).
+  #   docker compose -f deploy/docker-compose.yml --profile seed run --rm historique
+  historique:
+    image: postgres:16
+    profiles: [seed]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGCLIENTENCODING: UTF8
+    volumes:
+      - ../seed:/seed:ro
+    command: ["psql", "-q", "-v", "ON_ERROR_STOP=1", "-d", "postgres", "-f", "/seed/historique.sql"]
+    depends_on:
+      patients: {condition: service_healthy}
+      alertes: {condition: service_healthy}
+      constantes: {condition: service_healthy}
+      rendez-vous: {condition: service_healthy}
+
+  # --profile dev : publie le port de chaque service, pour les tester un par un.
+  ports-dev:
+    image: alpine/socat
+    profiles: [dev]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        socat TCP-LISTEN:5432,fork,reuseaddr TCP:postgres:5432 &
+        socat TCP-LISTEN:8081,fork,reuseaddr TCP:patients:8081 &
+        socat TCP-LISTEN:8082,fork,reuseaddr TCP:rendez-vous:8082 &
+        socat TCP-LISTEN:8083,fork,reuseaddr TCP:alertes:8083 &
+        socat TCP-LISTEN:8084,fork,reuseaddr TCP:constantes:8084 &
+        socat TCP-LISTEN:9090,fork,reuseaddr TCP:constantes:9090 &
+        socat TCP-LISTEN:8085,fork,reuseaddr TCP:moteur:8085 &
+        socat TCP-LISTEN:8090,fork,reuseaddr TCP:orchestrateur:8090 &
+        wait
+    ports:
+      - "5432:5432"
+      - "8081:8081"
+      - "8082:8082"
+      - "8083:8083"
+      - "8084:8084"
+      - "9090:9090"
+      - "8085:8085"
+      - "8090:8090"
+    depends_on:
+      orchestrateur: {condition: service_healthy}
+
+volumes:
+  donnees:

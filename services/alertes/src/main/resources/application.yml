@@ -1,0 +1,36 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: alertes
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/alertes_db
+    username: ${POSTGRES_USER:hopital}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  graphql:
+    schema:
+      locations: classpath:graphql/
+    graphiql:
+      enabled: true
+alertes:
+  # Durée de la pause après un clic sur Appeler (phase 2 section 16, point 17).
+  pause-appel-minutes: ${ESCALADE_PAUSE_APPEL_MINUTES:5}
+  # ALE-03 : après une décision, pas de nouvelle alerte de niveau égal ou inférieur pendant ce délai.
+  silence-decision-minutes: ${ALERTES_SILENCE_DECISION_MINUTES:15}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.alertes.config.JournalJsonFormatter

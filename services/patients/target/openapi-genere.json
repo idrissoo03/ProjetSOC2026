@@ -1,0 +1,1311 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "servers" : [ {
+    "url" : "http://localhost",
+    "description" : "Generated server url"
+  } ],
+  "tags" : [ {
+    "name" : "Interne",
+    "description" : "Appels de l'orchestrateur ; jamais routés par la Gateway."
+  } ],
+  "paths" : {
+    "/patients/{id}" : {
+      "get" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Fiche d'un patient, avec sa fiche médicale (PAT-02, PAT-13)",
+        "operationId" : "consulterPatient",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Le patient",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Droit du médecin de garde invérifiable (SERVICE_INDISPONIBLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Modifier les informations d'un patient (PAT-04) ; référent seulement",
+        "operationId" : "modifierPatient",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NouveauPatient"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Le patient modifié",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Champ manquant ou valeur impossible (DONNEES_INVALIDES)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Capteur déjà utilisé par un autre patient (CAPTEUR_DEJA_UTILISE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Retirer un patient du suivi (PAT-06) - désactivé (actif faux), jamais supprimé ; référent seulement",
+        "operationId" : "retirerPatient",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Patient désactivé ; sa fiche, ses mesures et ses alertes restent consultables"
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients/{id}/medecin" : {
+      "put" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Affecter le patient à un autre médecin référent (PAT-05) ; référent actuel seulement",
+        "operationId" : "affecterMedecin",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Affectation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Le patient avec son nouveau référent",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Champ manquant ou valeur impossible (DONNEES_INVALIDES)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients/{id}/fiche-medicale" : {
+      "get" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Fiche médicale seule (traitements, antécédents, allergies) (PAT-13)",
+        "operationId" : "consulterFicheMedicale",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "La fiche médicale",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FicheMedicale"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Droit du médecin de garde invérifiable (SERVICE_INDISPONIBLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Mettre à jour la fiche ou déclarer « aucun changement » (PAT-14)",
+        "operationId" : "modifierFicheMedicale",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModificationFicheEntree"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "La fiche médicale à jour",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FicheMedicale"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Champ manquant ou valeur impossible (DONNEES_INVALIDES)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients" : {
+      "get" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Patients actifs d'un médecin, recherche par nom, pagination (PAT-03)",
+        "operationId" : "listerPatients",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "medecinId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "taille",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Une page de patients, triés par nom puis prénom",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagePatients"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Champ manquant ou valeur impossible (DONNEES_INVALIDES)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Créer un patient suivi par le médecin de X-Medecin-Id (PAT-01)",
+        "operationId" : "creerPatient",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NouveauPatient"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Patient créé",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Champ manquant ou valeur impossible (DONNEES_INVALIDES)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Capteur déjà attribué à un autre patient (CAPTEUR_DEJA_UTILISE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/medecins/connexion" : {
+      "post" : {
+        "tags" : [ "Medecins" ],
+        "summary" : "Vérifier le login et le mot de passe d'un médecin (PAT-08, PAT-11)",
+        "operationId" : "connecter",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Connexion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Identifiants corrects",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MedecinConnecte"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Champ manquant ou valeur impossible (DONNEES_INVALIDES)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Identifiants incorrects (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients/{id}/fiche-medicale/historique" : {
+      "get" : {
+        "tags" : [ "Patients" ],
+        "summary" : "Historique des modifications de la fiche, de la plus récente à la plus ancienne (PAT-14)",
+        "operationId" : "historiqueFicheMedicale",
+        "parameters" : [ {
+          "name" : "X-Medecin-Id",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Les modifications",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ModificationFiche"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Patient d'un autre médecin (ACCES_REFUSE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Droit du médecin de garde invérifiable (SERVICE_INDISPONIBLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients/par-capteur/{capteurId}" : {
+      "get" : {
+        "tags" : [ "Interne" ],
+        "summary" : "Patient actif et médecin référent d'un capteur, pour l'orchestrateur (PAT-07, PAT-10, PAT-12)",
+        "operationId" : "referentParCapteur",
+        "parameters" : [ {
+          "name" : "capteurId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Patient et médecin référent",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReferentCapteur"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Patient inexistant (PATIENT_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/medecins/{id}" : {
+      "get" : {
+        "tags" : [ "Medecins" ],
+        "summary" : "Profil d'un médecin, avec son téléphone et son rôle (PAT-11)",
+        "operationId" : "lireMedecin",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Le médecin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfilMedecin"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Médecin inconnu (MEDECIN_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/interne/medecins/garde" : {
+      "get" : {
+        "tags" : [ "Interne" ],
+        "summary" : "Médecin de garde et son téléphone, pour l'orchestrateur (PAT-11, PAT-12)",
+        "operationId" : "medecinDeGarde",
+        "responses" : {
+          "200" : {
+            "description" : "Le médecin de garde",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MedecinGarde"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Aucun médecin de garde (MEDECIN_INTROUVABLE)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "NouveauPatient" : {
+        "type" : "object",
+        "properties" : {
+          "nom" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "prenom" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "dateNaissance" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Dans le passé.",
+            "example" : "1950-04-12"
+          },
+          "telephone" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "adresse" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "capteurId" : {
+            "type" : "string",
+            "example" : "CAPT-006",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "adresse", "capteurId", "dateNaissance", "nom", "prenom", "telephone" ]
+      },
+      "Erreur" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "example" : "DONNEES_INVALIDES"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "correlationId" : {
+            "type" : "string"
+          },
+          "horodatage" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "code", "correlationId", "details", "horodatage", "message" ]
+      },
+      "FicheMedicale" : {
+        "type" : "object",
+        "description" : "Informations saisies, pas des ordonnances (PAT-15).",
+        "properties" : {
+          "traitements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Traitement"
+            }
+          },
+          "antecedents" : {
+            "type" : "string"
+          },
+          "allergies" : {
+            "type" : "string"
+          },
+          "misAJourLe" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "allergies", "antecedents", "traitements" ]
+      },
+      "Patient" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "prenom" : {
+            "type" : "string"
+          },
+          "dateNaissance" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "telephone" : {
+            "type" : "string"
+          },
+          "adresse" : {
+            "type" : "string"
+          },
+          "capteurId" : {
+            "type" : "string"
+          },
+          "medecinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actif" : {
+            "type" : "boolean"
+          },
+          "creeLe" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "ficheMedicale" : {
+            "$ref" : "#/components/schemas/FicheMedicale"
+          }
+        },
+        "required" : [ "actif", "adresse", "capteurId", "creeLe", "dateNaissance", "ficheMedicale", "id", "medecinId", "nom", "prenom", "telephone" ]
+      },
+      "Traitement" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "medicament" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : "string"
+          },
+          "frequence" : {
+            "type" : "string"
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fin" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "debut", "dose", "frequence", "id", "medicament" ]
+      },
+      "Affectation" : {
+        "type" : "object",
+        "properties" : {
+          "medecinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "medecinId" ]
+      },
+      "ModificationFicheEntree" : {
+        "type" : "object",
+        "properties" : {
+          "aucunChangement" : {
+            "type" : "boolean"
+          },
+          "resume" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "antecedents" : {
+            "type" : "string"
+          },
+          "allergies" : {
+            "type" : "string"
+          },
+          "traitements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TraitementEntree"
+            }
+          },
+          "alerteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "aucunChangement" ]
+      },
+      "TraitementEntree" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "medicament" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "dose" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "frequence" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fin" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "debut", "dose", "frequence", "medicament" ]
+      },
+      "Connexion" : {
+        "type" : "object",
+        "properties" : {
+          "login" : {
+            "type" : "string",
+            "example" : "dr.referent",
+            "minLength" : 1
+          },
+          "motDePasse" : {
+            "type" : "string",
+            "format" : "password",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "login", "motDePasse" ]
+      },
+      "MedecinConnecte" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "prenom" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "REFERENT", "GARDE" ]
+          }
+        },
+        "required" : [ "id", "nom", "prenom", "role" ]
+      },
+      "PagePatients" : {
+        "type" : "object",
+        "properties" : {
+          "elements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ResumePatient"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "taille" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Nombre total de patients correspondant à la recherche."
+          }
+        },
+        "required" : [ "elements", "page", "taille", "total" ]
+      },
+      "ResumePatient" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "prenom" : {
+            "type" : "string"
+          },
+          "dateNaissance" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "telephone" : {
+            "type" : "string"
+          },
+          "capteurId" : {
+            "type" : "string"
+          },
+          "medecinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actif" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "actif", "capteurId", "dateNaissance", "id", "medecinId", "nom", "prenom", "telephone" ]
+      },
+      "ModificationFiche" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "medecinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "resume" : {
+            "type" : "string"
+          },
+          "aucunChangement" : {
+            "type" : "boolean"
+          },
+          "alerteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "aucunChangement", "date", "id", "medecinId", "patientId" ]
+      },
+      "ReferentCapteur" : {
+        "type" : "object",
+        "properties" : {
+          "patientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "medecinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "telephoneMedecin" : {
+            "type" : "string"
+          },
+          "nomPatient" : {
+            "type" : "string"
+          },
+          "prenomPatient" : {
+            "type" : "string"
+          },
+          "adresse" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "adresse", "medecinId", "nomPatient", "patientId", "prenomPatient", "telephoneMedecin" ]
+      },
+      "ProfilMedecin" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "prenom" : {
+            "type" : "string"
+          },
+          "telephone" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "REFERENT", "GARDE" ]
+          }
+        },
+        "required" : [ "id", "nom", "prenom", "role", "telephone" ]
+      },
+      "MedecinGarde" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "telephone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "telephone" ]
+      }
+    }
+  }
+}

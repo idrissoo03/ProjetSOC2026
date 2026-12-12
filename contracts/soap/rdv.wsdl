@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  xmlns:tns="http://enicarthage.tn/hopital/rdv/v1"
+                  targetNamespace="http://enicarthage.tn/hopital/rdv/v1">
+
+  <wsdl:types>
+    <xsd:schema>
+      <xsd:import namespace="http://enicarthage.tn/hopital/rdv/v1" schemaLocation="rdv.xsd"/>
+    </xsd:schema>
+  </wsdl:types>
+
+  <wsdl:message name="ProposerPremierCreneauRequete">
+    <wsdl:part name="parameters" element="tns:ProposerPremierCreneauRequete"/>
+  </wsdl:message>
+  <wsdl:message name="ProposerPremierCreneauReponse">
+    <wsdl:part name="parameters" element="tns:ProposerPremierCreneauReponse"/>
+  </wsdl:message>
+  <wsdl:message name="CreerRendezVousRequete">
+    <wsdl:part name="parameters" element="tns:CreerRendezVousRequete"/>
+  </wsdl:message>
+  <wsdl:message name="CreerRendezVousReponse">
+    <wsdl:part name="parameters" element="tns:CreerRendezVousReponse"/>
+  </wsdl:message>
+  <wsdl:message name="ConsulterAgendaRequete">
+    <wsdl:part name="parameters" element="tns:ConsulterAgendaRequete"/>
+  </wsdl:message>
+  <wsdl:message name="ConsulterAgendaReponse">
+    <wsdl:part name="parameters" element="tns:ConsulterAgendaReponse"/>
+  </wsdl:message>
+  <wsdl:message name="DeplacerRendezVousRequete">
+    <wsdl:part name="parameters" element="tns:DeplacerRendezVousRequete"/>
+  </wsdl:message>
+  <wsdl:message name="DeplacerRendezVousReponse">
+    <wsdl:part name="parameters" element="tns:DeplacerRendezVousReponse"/>
+  </wsdl:message>
+  <wsdl:message name="AnnulerRendezVousRequete">
+    <wsdl:part name="parameters" element="tns:AnnulerRendezVousRequete"/>
+  </wsdl:message>
+  <wsdl:message name="AnnulerRendezVousReponse">
+    <wsdl:part name="parameters" element="tns:AnnulerRendezVousReponse"/>
+  </wsdl:message>
+  <wsdl:message name="FauteRendezVous">
+    <wsdl:part name="parameters" element="tns:FauteRendezVous"/>
+  </wsdl:message>
+
+  <wsdl:portType name="RendezVousPort">
+    <wsdl:operation name="ProposerPremierCreneau">
+      <wsdl:input message="tns:ProposerPremierCreneauRequete"/>
+      <wsdl:output message="tns:ProposerPremierCreneauReponse"/>
+    </wsdl:operation>
+    <wsdl:operation name="CreerRendezVous">
+      <wsdl:input message="tns:CreerRendezVousRequete"/>
+      <wsdl:output message="tns:CreerRendezVousReponse"/>
+      <wsdl:fault name="FauteRendezVous" message="tns:FauteRendezVous"/>
+    </wsdl:operation>
+    <wsdl:operation name="ConsulterAgenda">
+      <wsdl:input message="tns:ConsulterAgendaRequete"/>
+      <wsdl:output message="tns:ConsulterAgendaReponse"/>
+      <wsdl:fault name="FauteRendezVous" message="tns:FauteRendezVous"/>
+    </wsdl:operation>
+    <wsdl:operation name="DeplacerRendezVous">
+      <wsdl:input message="tns:DeplacerRendezVousRequete"/>
+      <wsdl:output message="tns:DeplacerRendezVousReponse"/>
+      <wsdl:fault name="FauteRendezVous" message="tns:FauteRendezVous"/>
+    </wsdl:operation>
+    <wsdl:operation name="AnnulerRendezVous">
+      <wsdl:input message="tns:AnnulerRendezVousRequete"/>
+      <wsdl:output message="tns:AnnulerRendezVousReponse"/>
+      <wsdl:fault name="FauteRendezVous" message="tns:FauteRendezVous"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="RendezVousSoap11" type="tns:RendezVousPort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="ProposerPremierCreneau">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="CreerRendezVous">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="FauteRendezVous"><soap:fault name="FauteRendezVous" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="ConsulterAgenda">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="FauteRendezVous"><soap:fault name="FauteRendezVous" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="DeplacerRendezVous">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="FauteRendezVous"><soap:fault name="FauteRendezVous" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="AnnulerRendezVous">
+      <soap:operation soapAction=""/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="FauteRendezVous"><soap:fault name="FauteRendezVous" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="RendezVousService">
+    <wsdl:port name="RendezVousSoap11" binding="tns:RendezVousSoap11">
+      <soap:address location="http://rendez-vous:8082/ws"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

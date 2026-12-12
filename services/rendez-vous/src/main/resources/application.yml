@@ -1,0 +1,33 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: rendez-vous
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/rdv_db
+    username: ${POSTGRES_USER:hopital}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+rdv:
+  patients-url: ${PATIENTS_URL:http://localhost:8081}   # PatientNonSuivi
+  zone: Africa/Tunis
+  ouverture: "08:00"
+  fermeture: "17:00"
+  duree-minutes: 20
+  debut-urgences: "16:20"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.rendezvous.config.JournalJsonFormatter

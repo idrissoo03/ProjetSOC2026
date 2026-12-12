@@ -1,0 +1,16 @@
+# Profil DEGRADATION : rythme et tension surtout.
+nom: degradation-cardiaque
+description: Le score monte de 0 à 8, atteinte cardiaque
+frequenceCardiaque:    { min: 64, max: 82 }
+saturation:            { min: 96, max: 99 }
+temperature:           { min: 36.5, max: 37.4 }
+tensionSystolique:     { min: 115, max: 135 }
+frequenceRespiratoire: { min: 13, max: 18 }
+evolution:
+  apresSecondes: 300
+  dureeSecondes: 720
+  frequenceCardiaque:    { min: 112, max: 122 }
+  saturation:            { min: 92, max: 93 }
+  temperature:           { min: 36.4, max: 37.0 }
+  tensionSystolique:     { min: 92, max: 98 }
+  frequenceRespiratoire: { min: 21, max: 23 }

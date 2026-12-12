@@ -1,0 +1,11 @@
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\api\ConnexionController.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\ConfigurationCors.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\Erreur.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\FiltreCheminsInternes.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\FiltreCorrelationId.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\FiltreJeton.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\GestionnaireErreurs.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\Jetons.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\JournalJsonFormatter.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\config\RouteAlertes.java
+C:\Users\USER\Desktop\ProjectSOC\gateway\src\main\java\tn\enicarthage\hopital\gateway\GatewayApplication.java

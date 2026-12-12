@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<bindings version="3.0" xmlns="https://jakarta.ee/xml/ns/jaxb">
+  <!--
+
+Ce fichier a été généré par Eclipse Implementation of JAXB, v3.0.2 
+Voir https://eclipse-ee4j.github.io/jaxb-ri 
+Toute modification apportée à ce fichier sera perdue lors de la recompilation du schéma source. 
+Généré le : 2026.12.10 à 12:35:58 PM WAT 
+
+  -->
+  <bindings scd="x-schema::tns" xmlns:tns="http://enicarthage.tn/hopital/rdv/v1">
+    <schemaBindings map="false">
+      <package name="tn.enicarthage.hopital.orchestrateur.client.soap"/>
+    </schemaBindings>
+    <bindings scd="tns:ProposerPremierCreneauRequete">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.ProposerPremierCreneauRequete"/>
+    </bindings>
+    <bindings scd="tns:ProposerPremierCreneauReponse">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.ProposerPremierCreneauReponse"/>
+    </bindings>
+    <bindings scd="~tns:Creneau">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.Creneau"/>
+    </bindings>
+    <bindings scd="tns:CreerRendezVousRequete">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.CreerRendezVousRequete"/>
+    </bindings>
+    <bindings scd="tns:CreerRendezVousReponse">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.CreerRendezVousReponse"/>
+    </bindings>
+    <bindings scd="~tns:RendezVous">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.RendezVous"/>
+    </bindings>
+    <bindings scd="tns:ConsulterAgendaRequete">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.ConsulterAgendaRequete"/>
+    </bindings>
+    <bindings scd="tns:ConsulterAgendaReponse">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.ConsulterAgendaReponse"/>
+    </bindings>
+    <bindings scd="tns:DeplacerRendezVousRequete">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.DeplacerRendezVousRequete"/>
+    </bindings>
+    <bindings scd="tns:DeplacerRendezVousReponse">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.DeplacerRendezVousReponse"/>
+    </bindings>
+    <bindings scd="tns:AnnulerRendezVousRequete">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.AnnulerRendezVousRequete"/>
+    </bindings>
+    <bindings scd="tns:AnnulerRendezVousReponse">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.AnnulerRendezVousReponse"/>
+    </bindings>
+    <bindings scd="tns:FauteRendezVous">
+      <class ref="tn.enicarthage.hopital.orchestrateur.client.soap.FauteRendezVous"/>
+    </bindings>
+    <bindings scd="~tns:FormeRendezVous">
+      <typesafeEnumClass ref="tn.enicarthage.hopital.orchestrateur.client.soap.FormeRendezVous"/>
+    </bindings>
+  </bindings>
+</bindings>
+

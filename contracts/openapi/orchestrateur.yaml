@@ -1,0 +1,646 @@
+openapi: 3.0.1
+info:
+  title: Orchestrateur
+  description: >-
+    API de l'orchestrateur (phase 2 section 9). Version partielle : seuls les
+    appels internes reçus du service Constantes sont décrits pour l'instant ;
+    l'API du navigateur et les événements SSE seront ajoutés (plan, tâche 2.4).
+  version: v1
+servers:
+  - url: http://orchestrateur:8090
+paths:
+  /interne/mesures:
+    post:
+      tags: [Interne]
+      summary: Recevoir une mesure qui vient d'être enregistrée par Constantes (CON-05, ORC-01)
+      operationId: recevoirMesure
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MesureEnregistree'
+      description: >-
+        Traitement synchrone (phase 2 section 3) : médecin référent (Patients), évaluation (moteur),
+        enregistrement de l'évaluation, puis, pour Urgent ou Critique, création de l'alerte (Alertes) ;
+        SMS au référent pour une alerte Critique créée (ORC-07) ; créneau et recommandation pour Urgent
+        et À surveiller (ORC-03), sauf si le patient a déjà un rendez-vous planifié dans le délai
+        (TRI-08, ConsulterAgenda). Un capteur sans patient actif est journalisé et ignoré (202).
+      responses:
+        '202':
+          description: Mesure prise en charge (y compris capteur inconnu, ignoré)
+        '400':
+          description: Corps invalide (DONNEES_INVALIDES)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+        '503':
+          description: >-
+            Un service appelé ne répond pas (SERVICE_INDISPONIBLE). Les étapes déjà faites restent
+            enregistrées : l'alerte n'est jamais créée avant l'évaluation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /api/patients/{id}/mesures:
+    get:
+      tags: [Navigateur]
+      summary: Données des courbes d'un patient, lues dans Constantes par Historique en gRPC (CON-07, WEB-05)
+      operationId: mesuresDuPatient
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+        - {name: debut, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: fin, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Mesures du capteur du patient sur la période, triées par horodatage
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MesureDatee'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/patients/{id}/capteur:
+    get:
+      tags: [Navigateur]
+      summary: État du capteur d'un patient, lu dans Constantes par StatutCapteur en gRPC (CON-08)
+      operationId: capteurDuPatient
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Capteur silencieux ou non, et date de la dernière mesure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatutCapteur'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/rendez-vous/{id}/deplacement:
+    post:
+      tags: [Navigateur]
+      summary: Déplacer un rendez-vous vers un créneau libre (RDV-04, WEB-07)
+      operationId: deplacerRendezVous
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [debut]
+              properties:
+                debut: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Le rendez-vous à jour
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/rendez-vous/{id}/annulation:
+    post:
+      tags: [Navigateur]
+      summary: Annuler un rendez-vous avec un motif (RDV-05, WEB-07)
+      operationId: annulerRendezVous
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: {type: string}
+      responses:
+        '200':
+          description: Le rendez-vous à jour
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/medecins/{id}:
+    get:
+      tags: [Navigateur]
+      summary: Nom d'un médecin, pour la vue du médecin de garde (WEB-13)
+      operationId: identiteMedecin
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Identité seule, sans téléphone ni rôle
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, nom, prenom]
+                properties:
+                  id: {type: string, format: uuid}
+                  nom: {type: string}
+                  prenom: {type: string}
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+  /api/escalade:
+    get:
+      tags: [Navigateur]
+      summary: Délais des paliers d'escalade d'une alerte Critique, pour le compte à rebours du client Web (WEB-14)
+      description: >-
+        Valeurs de ESCALADE_CRITIQUE_MINUTES : le palier N a lieu critiqueMinutes[N-1] minutes après la création
+        de l'alerte (ORC-08). Le client n'en déduit que l'affichage « Prochaine étape dans … » ; c'est
+        l'orchestrateur qui exécute les paliers.
+      operationId: parametresEscalade
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+      responses:
+        '200':
+          description: Délais des paliers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParametresEscalade'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+  /api/rendez-vous:
+    get:
+      tags: [Navigateur]
+      summary: Agenda du médecin connecté sur [debut, fin), lu dans Rendez-vous par ConsulterAgenda (RDV-06)
+      operationId: agendaDuMedecin
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - {name: debut, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: fin, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Rendez-vous du médecin, tous statuts, triés par début
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RendezVous'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+    post:
+      tags: [Navigateur]
+      summary: Prendre un rendez-vous depuis l'agenda (CreerRendezVous en SOAP, RDV-03) ; référent du patient seulement
+      operationId: prendreRendezVous
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId, debut, forme, motif]
+              properties:
+                patientId: {type: string, format: uuid}
+                debut: {type: string, format: date-time}
+                forme: {type: string, enum: [PRESENTIEL, TELECONSULTATION, URGENCES]}
+                motif: {type: string}
+      responses:
+        '201':
+          description: Rendez-vous créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RendezVous'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/alertes/{id}/creneau:
+    get:
+      tags: [Navigateur]
+      summary: Premier créneau libre proposé pour une alerte (ProposerPremierCreneau, RDV-02)
+      description: >-
+        Dans l'agenda du médecin référent de l'alerte. Délai selon le niveau : le jour même (CRITIQUE), 24 h
+        (URGENT), 168 h sinon ; créneaux d'urgence permis pour CRITIQUE et URGENT. creneau est null s'il n'y
+        en a pas. Droits : référent, ou médecin de garde pour une alerte transmise.
+      operationId: creneauPourAlerte
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Proposition
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  creneau:
+                    type: object
+                    nullable: true
+                    properties:
+                      debut: {type: string, format: date-time}
+                      fin: {type: string, format: date-time}
+                      urgence: {type: boolean}
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/alertes/{id}/rendez-vous:
+    post:
+      tags: [Navigateur]
+      summary: Planifier le rendez-vous choisi par le médecin pour une alerte ouverte (phase 1 scénario 1, étape 8)
+      description: >-
+        CreerRendezVous d'abord, dans l'agenda du référent, puis deciderAlerte RENDEZ_VOUS_PLANIFIE avec la
+        date et la forme en commentaire (journalisé, ALE-14). Si la création échoue (CRENEAU_OCCUPE, Rendez-vous
+        indisponible), rien n'est décidé. Droits : référent, ou médecin de garde pour une alerte transmise.
+      operationId: planifierRendezVousAlerte
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [debut, forme, motif]
+              properties:
+                debut: {type: string, format: date-time}
+                forme: {type: string, enum: [PRESENTIEL, TELECONSULTATION, URGENCES]}
+                motif: {type: string}
+      responses:
+        '200':
+          description: Alerte décidée
+          content:
+            application/json:
+              schema: {type: object, description: Même forme que la réponse de /api/alertes/{id}/decision}
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/alertes/{id}/decision:
+    post:
+      tags: [Navigateur]
+      summary: Choisir la suite d'une alerte (ALE-07) ; AMBULANCE_DEMANDEE demande aussitôt l'ambulance simulée, inscrite sur l'alerte (AMBULANCE)
+      operationId: deciderAlerte
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [AMBULANCE_DEMANDEE, RENDEZ_VOUS_PLANIFIE, FAUSSE_ALERTE]}
+                commentaire: {type: string}
+      responses:
+        '200':
+          description: Alerte décidée, telle qu'Alertes la renvoie
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/alertes/{id}/appel:
+    post:
+      tags: [Navigateur]
+      summary: Appeler le patient - suspendreEscalade (pause ESCALADE_PAUSE_APPEL_MINUTES, APPEL_LANCE au journal)
+      operationId: appelerPatient
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Alerte avec pauseJusqua
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/alertes/{id}/compte-rendu:
+    post:
+      tags: [Navigateur]
+      summary: Compte rendu puis clôture de l'alerte (ALE-08)
+      description: >-
+        ORC-16 : la fiche médicale est mise à jour d'abord (Patients, PUT /patients/{id}/fiche-medicale,
+        inscrit dans l'historique avec l'alerte, PAT-14), puis enregistrerCompteRendu et, si l'alerte n'est
+        pas déjà clôturée, cloturerAlerte. Sans aucunChangement vrai ni résumé, ou avant la décision, rien
+        n'est écrit (DONNEES_INVALIDES).
+      operationId: compteRendu
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [aucunChangement]
+              properties:
+                aucunChangement: {type: boolean}
+                resume: {type: string}
+                antecedents: {type: string, description: Nouveaux antécédents ; absent = inchangés}
+                allergies: {type: string, description: Nouvelles allergies ; absent = inchangées}
+                traitements:
+                  type: array
+                  description: Traitements ajoutés ou modifiés (TraitementEntree de patients.yaml), transmis à Patients
+                  items:
+                    type: object
+                    required: [medicament, dose, frequence, debut]
+                    properties:
+                      id: {type: string, format: uuid}
+                      medicament: {type: string}
+                      dose: {type: string}
+                      frequence: {type: string}
+                      debut: {type: string, format: date}
+                      fin: {type: string, format: date, nullable: true}
+      responses:
+        '200':
+          description: Alerte clôturée
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/recommandations/{id}/acceptation:
+    post:
+      tags: [Navigateur]
+      summary: Accepter une recommandation (ORC-04) - CreerRendezVous puis accepterRecommandation
+      description: >-
+        Sans debut, le créneau proposé est utilisé ; sans forme, celle de la recommandation. Si la création
+        du rendez-vous échoue (CRENEAU_OCCUPE, Rendez-vous indisponible), rien n'est modifié : la
+        recommandation reste PROPOSEE. TRI-08 : si le patient a déjà un rendez-vous planifié dans le délai
+        recommandé, aucun rendez-vous n'est créé (400 DONNEES_INVALIDES, le message donne sa date).
+      operationId: accepterRecommandation
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                debut: {type: string, format: date-time}
+                forme: {type: string, enum: [PRESENTIEL, TELECONSULTATION, URGENCES]}
+      responses:
+        '200':
+          description: Recommandation acceptée, avec rendezVousId
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '409':
+          $ref: '#/components/responses/Conflit'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /api/recommandations/{id}/refus:
+    post:
+      tags: [Navigateur]
+      summary: Refuser une recommandation
+      operationId: refuserRecommandation
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Recommandation refusée
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+components:
+  responses:
+    DonneesInvalides:
+      description: Requête invalide, alerte ou recommandation introuvable ou déjà traitée (DONNEES_INVALIDES)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    NonAuthentifie:
+      description: X-Medecin-Id absent (NON_AUTHENTIFIE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    AccesRefuse:
+      description: Patient d'un autre médecin, vérifié auprès de Patients (ACCES_REFUSE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    PatientIntrouvable:
+      description: Patient inexistant (PATIENT_INTROUVABLE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    Conflit:
+      description: Conflit (CRENEAU_OCCUPE, PATIENT_NON_SUIVI ou autre code métier)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    ServiceIndisponible:
+      description: Un service appelé ne répond pas (SERVICE_INDISPONIBLE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+  parameters:
+    MedecinId:
+      name: X-Medecin-Id
+      in: header
+      required: true
+      description: >-
+        Ajouté par la Gateway à partir du jeton (phase 2 section 10). Le médecin de garde n'agit
+        (décision, appel, compte rendu) que sur les alertes qui lui ont été transmises.
+      schema: {type: string, format: uuid}
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: true
+      description: Créé par Constantes pour chaque mesure (phase 2 section 11, ORC-06).
+      schema:
+        type: string
+  schemas:
+    ParametresEscalade:
+      type: object
+      required: [critiqueMinutes]
+      properties:
+        critiqueMinutes:
+          type: array
+          items: {type: integer, minimum: 1}
+          example: [5, 10]
+          description: Minutes après la création de l'alerte Critique pour le palier 1 (relance et médecin de garde) puis le palier 2 (ambulance simulée)
+    StatutCapteur:
+      type: object
+      required: [capteurId, silencieux]
+      properties:
+        capteurId: {type: string}
+        silencieux: {type: boolean}
+        derniereMesure: {type: string, format: date-time}
+    RendezVous:
+      type: object
+      required: [id, medecinId, patientId, debut, fin, forme, motif, urgence, statut]
+      properties:
+        id: {type: string, format: uuid}
+        medecinId: {type: string, format: uuid}
+        patientId: {type: string, format: uuid}
+        debut: {type: string, format: date-time}
+        fin: {type: string, format: date-time}
+        forme: {type: string, enum: [PRESENTIEL, TELECONSULTATION, URGENCES]}
+        motif: {type: string}
+        urgence: {type: boolean}
+        statut: {type: string}
+    MesureDatee:
+      type: object
+      required: [horodatage, frequenceCardiaque, saturation, temperature, tensionSystolique, frequenceRespiratoire]
+      properties:
+        horodatage: {type: string, format: date-time}
+        frequenceCardiaque: {type: integer}
+        saturation: {type: integer}
+        temperature: {type: number}
+        tensionSystolique: {type: integer}
+        frequenceRespiratoire: {type: integer}
+    MesureEnregistree:
+      type: object
+      required: [mesureId, capteurId, horodatage, recuLe, mesure]
+      properties:
+        mesureId:
+          type: string
+          format: uuid
+        capteurId:
+          type: string
+          example: CAP-001
+        horodatage:
+          type: string
+          format: date-time
+          description: Horodatage d'émission par le capteur.
+          example: '2026-11-29T10:15:00Z'
+        recuLe:
+          type: string
+          format: date-time
+          description: Horodatage de réception par Constantes.
+        mesure:
+          $ref: '#/components/schemas/Mesure'
+    Mesure:
+      description: Même forme que Mesure dans contracts/openapi/moteur.yaml.
+      type: object
+      required: [frequenceCardiaque, saturation, temperature, tensionSystolique, frequenceRespiratoire]
+      properties:
+        frequenceCardiaque:
+          type: integer
+          format: int32
+        saturation:
+          type: integer
+          format: int32
+        temperature:
+          type: number
+          format: double
+        tensionSystolique:
+          type: integer
+          format: int32
+        frequenceRespiratoire:
+          type: integer
+          format: int32
+    Erreur:
+      type: object
+      required: [code, message, details, correlationId, horodatage]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
+        correlationId:
+          type: string
+        horodatage:
+          type: string
+          format: date-time

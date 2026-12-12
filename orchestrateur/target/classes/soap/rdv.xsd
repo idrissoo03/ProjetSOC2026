@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://enicarthage.tn/hopital/rdv/v1"
+           targetNamespace="http://enicarthage.tn/hopital/rdv/v1"
+           elementFormDefault="qualified">
+
+  <xs:simpleType name="FormeRendezVous">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="URGENCES"/>
+      <xs:enumeration value="PRESENTIEL"/>
+      <xs:enumeration value="TELECONSULTATION"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="RendezVous">
+    <xs:sequence>
+      <xs:element name="id" type="xs:string"/>
+      <xs:element name="medecinId" type="xs:string"/>
+      <xs:element name="patientId" type="xs:string"/>
+      <xs:element name="debut" type="xs:dateTime"/>
+      <xs:element name="fin" type="xs:dateTime"/>
+      <xs:element name="forme" type="tns:FormeRendezVous"/>
+      <xs:element name="motif" type="xs:string"/>
+      <xs:element name="urgence" type="xs:boolean"/>
+      <xs:element name="statut" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Creneau">
+    <xs:sequence>
+      <xs:element name="debut" type="xs:dateTime"/>
+      <xs:element name="fin" type="xs:dateTime"/>
+      <xs:element name="urgence" type="xs:boolean"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:element name="ProposerPremierCreneauRequete">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="medecinId" type="xs:string"/>
+        <xs:element name="delaiMaxHeures" type="xs:int"/>
+        <xs:element name="urgence" type="xs:boolean"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ProposerPremierCreneauReponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="creneau" type="tns:Creneau" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="CreerRendezVousRequete">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="medecinId" type="xs:string"/>
+        <xs:element name="patientId" type="xs:string"/>
+        <xs:element name="debut" type="xs:dateTime"/>
+        <xs:element name="forme" type="tns:FormeRendezVous"/>
+        <xs:element name="motif" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="CreerRendezVousReponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="rendezVous" type="tns:RendezVous"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ConsulterAgendaRequete">
+    <xs:annotation>
+      <xs:documentation>
+        RDV-06 : agenda d'un médecin (medecinId) ou rendez-vous d'un patient (patientId), au moins l'un
+        des deux ; rendez-vous dont le début est dans [debut, fin), tous statuts, triés par début.
+        Faute DONNEES_INVALIDES si aucun identifiant n'est donné ou si fin n'est pas après debut.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="medecinId" type="xs:string" minOccurs="0"/>
+        <xs:element name="patientId" type="xs:string" minOccurs="0"/>
+        <xs:element name="debut" type="xs:dateTime"/>
+        <xs:element name="fin" type="xs:dateTime"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ConsulterAgendaReponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="rendezVous" type="tns:RendezVous" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="DeplacerRendezVousRequete">
+    <xs:annotation>
+      <xs:documentation>RDV-04 : déplace un rendez-vous planifié à venir du médecin vers un créneau libre.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="medecinId" type="xs:string"/>
+        <xs:element name="rendezVousId" type="xs:string"/>
+        <xs:element name="debut" type="xs:dateTime"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="DeplacerRendezVousReponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="rendezVous" type="tns:RendezVous"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="AnnulerRendezVousRequete">
+    <xs:annotation>
+      <xs:documentation>RDV-05 : annule un rendez-vous planifié à venir du médecin ; le motif est conservé, le créneau redevient libre.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="medecinId" type="xs:string"/>
+        <xs:element name="rendezVousId" type="xs:string"/>
+        <xs:element name="motif" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="AnnulerRendezVousReponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="rendezVous" type="tns:RendezVous"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="FauteRendezVous">
+    <xs:annotation>
+      <xs:documentation>
+        Détail de toute faute SOAP du service (phase 2 section 8). Valeurs de code :
+        CRENEAU_OCCUPE (CreneauOccupe) : le créneau vient d'être pris ;
+        PATIENT_NON_SUIVI (PatientNonSuivi) : le service Patients répond 403 ou 404 à
+          GET /patients/{patientId} avec X-Medecin-Id = medecinId ;
+        DONNEES_INVALIDES (DonneesInvalides) : champ manquant ou valeur impossible ;
+        RENDEZ_VOUS_INEXISTANT (RendezVousInexistant) : aucun rendez-vous de cet identifiant pour ce médecin ;
+        SERVICE_INDISPONIBLE : le service Patients ne répond pas après un nouvel essai.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="code" type="xs:string"/>
+        <xs:element name="message" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

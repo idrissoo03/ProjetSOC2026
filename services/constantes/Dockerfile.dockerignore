@@ -1,0 +1,5 @@
+# Le contexte est la racine du dépôt : n'envoyer que le contrat gRPC et ce service.
+*
+!contracts/grpc/**
+!services/constantes/pom.xml
+!services/constantes/src/**

@@ -1,0 +1,766 @@
+openapi: 3.0.1
+info:
+  title: Service Patients
+  description: >-
+    Médecins, patients suivis et fiche médicale (phase 2 sections 4 et 6).
+    Les appels du navigateur passent par la Gateway, qui vérifie le jeton et
+    transmet X-Medecin-Id ; ce service fait confiance à cet en-tête (phase 2
+    section 10).
+  version: v1
+servers:
+  - url: http://patients:8081
+tags:
+  - name: Medecins
+  - name: Patients
+  - name: Interne
+    description: Appels de l'orchestrateur ; jamais routés par la Gateway.
+paths:
+  /medecins/connexion:
+    post:
+      tags: [Medecins]
+      summary: Vérifier le login et le mot de passe d'un médecin (PAT-08, PAT-11)
+      description: >-
+        Appelé par la Gateway. Un login inconnu et un mot de passe faux donnent
+        la même réponse 401, sans préciser lequel des deux est faux.
+      operationId: connecter
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Connexion'
+      responses:
+        '200':
+          description: Identifiants corrects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedecinConnecte'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          description: Identifiants incorrects (NON_AUTHENTIFIE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /patients:
+    get:
+      tags: [Patients]
+      summary: Patients actifs d'un médecin, recherche par nom, pagination (PAT-03)
+      description: >-
+        Sans medecinId, liste les patients du médecin de X-Medecin-Id. Un
+        medecinId différent est refusé, y compris au médecin de garde (GAT-03).
+      operationId: listerPatients
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: medecinId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          required: false
+          description: Recherche dans le nom et le prénom, sans tenir compte de la casse.
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Numéro de page, à partir de 0.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: taille
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Une page de patients, triés par nom puis prénom
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagePatients'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+    post:
+      tags: [Patients]
+      summary: Créer un patient suivi par le médecin de X-Medecin-Id (PAT-01)
+      operationId: creerPatient
+      parameters:
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NouveauPatient'
+      responses:
+        '201':
+          description: Patient créé
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '409':
+          description: Capteur déjà attribué à un autre patient (CAPTEUR_DEJA_UTILISE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /patients/{id}:
+    get:
+      tags: [Patients]
+      summary: Fiche d'un patient, avec sa fiche médicale (PAT-02, PAT-13)
+      description: >-
+        Référent du patient, ou médecin de garde si une alerte de ce patient lui a été transmise (GAT-07) :
+        Patients le demande au service Alertes, et répond 503 si celui-ci ne répond pas.
+      operationId: consulterPatient
+      parameters:
+        - $ref: '#/components/parameters/IdPatient'
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Le patient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+    put:
+      tags: [Patients]
+      summary: Modifier les informations d'un patient (PAT-04) ; référent seulement
+      operationId: modifierPatient
+      parameters:
+        - $ref: '#/components/parameters/IdPatient'
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NouveauPatient'
+      responses:
+        '200':
+          description: Le patient modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+        '409':
+          description: Capteur déjà utilisé par un autre patient (CAPTEUR_DEJA_UTILISE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+    delete:
+      tags: [Patients]
+      summary: Retirer un patient du suivi (PAT-06) - désactivé (actif faux), jamais supprimé ; référent seulement
+      operationId: retirerPatient
+      parameters:
+        - $ref: '#/components/parameters/IdPatient'
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '204':
+          description: Patient désactivé ; sa fiche, ses mesures et ses alertes restent consultables
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+  /patients/{id}/medecin:
+    put:
+      tags: [Patients]
+      summary: Affecter le patient à un autre médecin référent (PAT-05) ; référent actuel seulement
+      operationId: affecterMedecin
+      parameters:
+        - $ref: '#/components/parameters/IdPatient'
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Affectation'
+      responses:
+        '200':
+          description: Le patient avec son nouveau référent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+  /patients/{id}/fiche-medicale:
+    get:
+      tags: [Patients]
+      summary: Fiche médicale seule (traitements, antécédents, allergies) (PAT-13)
+      description: >-
+        Référent du patient, ou médecin de garde si une alerte de ce patient lui a été transmise (GAT-07) :
+        Patients le demande au service Alertes, et répond 503 si celui-ci ne répond pas.
+      operationId: consulterFicheMedicale
+      parameters:
+        - $ref: '#/components/parameters/IdPatient'
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: La fiche médicale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FicheMedicale'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+    put:
+      tags: [Patients]
+      summary: Mettre à jour la fiche ou déclarer « aucun changement » (PAT-14)
+      description: >-
+        Chaque appel est conservé dans l'historique (modification_fiche) avec son auteur, sa date, son
+        résumé ou « aucun changement », et l'alerte d'origine ; il n'est jamais supprimé. Référent du
+        patient seulement. Le médecin de garde n'écrit que par l'orchestrateur (compte rendu d'une alerte
+        qui lui a été transmise, ORC-16) : appel interne sans X-Medecin-Role et avec alerteId.
+      operationId: modifierFicheMedicale
+      parameters:
+        - $ref: '#/components/parameters/IdPatient'
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModificationFicheEntree'
+      responses:
+        '200':
+          description: La fiche médicale à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FicheMedicale'
+        '400':
+          $ref: '#/components/responses/DonneesInvalides'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+  /patients/{id}/fiche-medicale/historique:
+    get:
+      tags: [Patients]
+      summary: Historique des modifications de la fiche, de la plus récente à la plus ancienne (PAT-14)
+      description: >-
+        Référent du patient, ou médecin de garde si une alerte de ce patient lui a été transmise (GAT-07) :
+        Patients le demande au service Alertes, et répond 503 si celui-ci ne répond pas.
+      operationId: historiqueFicheMedicale
+      parameters:
+        - $ref: '#/components/parameters/IdPatient'
+        - $ref: '#/components/parameters/MedecinId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Les modifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModificationFiche'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+        '503':
+          $ref: '#/components/responses/ServiceIndisponible'
+  /patients/par-capteur/{capteurId}:
+    get:
+      tags: [Interne]
+      summary: Patient actif et médecin référent d'un capteur, pour l'orchestrateur (PAT-07, PAT-10, PAT-12)
+      operationId: referentParCapteur
+      parameters:
+        - name: capteurId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: CAPT-001
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Patient et médecin référent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferentCapteur'
+        '404':
+          $ref: '#/components/responses/PatientIntrouvable'
+  /medecins/{id}:
+    get:
+      tags: [Medecins]
+      summary: Profil d'un médecin, avec son téléphone et son rôle (PAT-11)
+      operationId: lireMedecin
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Le médecin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfilMedecin'
+        '404':
+          description: Médecin inconnu (MEDECIN_INTROUVABLE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /interne/medecins/garde:
+    get:
+      tags: [Interne]
+      summary: Médecin de garde et son téléphone, pour l'orchestrateur (PAT-11, PAT-12)
+      operationId: medecinDeGarde
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Le médecin de garde
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedecinGarde'
+        '404':
+          description: Aucun médecin de garde (MEDECIN_INTROUVABLE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+components:
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Identifiant de suivi ; créé s'il est absent et renvoyé dans la réponse (phase 2 section 11).
+      schema:
+        type: string
+    MedecinId:
+      name: X-Medecin-Id
+      in: header
+      required: true
+      description: Médecin connecté, ajouté par la Gateway à partir du jeton (phase 2 section 10).
+      schema:
+        type: string
+        format: uuid
+    IdPatient:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    DonneesInvalides:
+      description: Champ manquant ou valeur impossible (DONNEES_INVALIDES)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    NonAuthentifie:
+      description: En-tête X-Medecin-Id absent (NON_AUTHENTIFIE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    AccesRefuse:
+      description: Patient d'un autre médecin (ACCES_REFUSE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    ServiceIndisponible:
+      description: Droit du médecin de garde invérifiable, Alertes ne répond pas (SERVICE_INDISPONIBLE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+    PatientIntrouvable:
+      description: Patient inexistant (PATIENT_INTROUVABLE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+  schemas:
+    Role:
+      type: string
+      enum: [REFERENT, GARDE]
+    Connexion:
+      type: object
+      required: [login, motDePasse]
+      properties:
+        login:
+          type: string
+          example: dr.referent
+        motDePasse:
+          type: string
+          format: password
+    MedecinConnecte:
+      type: object
+      required: [id, nom, prenom, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        prenom:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    NouveauPatient:
+      type: object
+      required: [nom, prenom, dateNaissance, telephone, adresse, capteurId]
+      properties:
+        nom:
+          type: string
+          maxLength: 100
+        prenom:
+          type: string
+          maxLength: 100
+        dateNaissance:
+          type: string
+          format: date
+          description: Dans le passé.
+          example: '1950-04-12'
+        telephone:
+          type: string
+          maxLength: 30
+        adresse:
+          type: string
+          maxLength: 255
+        capteurId:
+          type: string
+          maxLength: 64
+          example: CAPT-006
+    ResumePatient:
+      type: object
+      required: [id, nom, prenom, dateNaissance, telephone, capteurId, medecinId, actif]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        prenom:
+          type: string
+        dateNaissance:
+          type: string
+          format: date
+        telephone:
+          type: string
+        capteurId:
+          type: string
+        medecinId:
+          type: string
+          format: uuid
+        actif:
+          type: boolean
+    PagePatients:
+      type: object
+      required: [elements, page, taille, total]
+      properties:
+        elements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumePatient'
+        page:
+          type: integer
+          format: int32
+        taille:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Nombre total de patients correspondant à la recherche.
+    Patient:
+      type: object
+      required: [id, nom, prenom, dateNaissance, telephone, adresse, capteurId, medecinId, actif, creeLe, ficheMedicale]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        prenom:
+          type: string
+        dateNaissance:
+          type: string
+          format: date
+        telephone:
+          type: string
+        adresse:
+          type: string
+        capteurId:
+          type: string
+        medecinId:
+          type: string
+          format: uuid
+        actif:
+          type: boolean
+        creeLe:
+          type: string
+          format: date-time
+        ficheMedicale:
+          $ref: '#/components/schemas/FicheMedicale'
+    FicheMedicale:
+      type: object
+      description: Informations saisies, pas des ordonnances (PAT-15).
+      required: [traitements, antecedents, allergies]
+      properties:
+        traitements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Traitement'
+        antecedents:
+          type: string
+          description: Texte libre, vide si rien n'est connu.
+        allergies:
+          type: string
+          description: Texte libre, vide si rien n'est connu.
+        misAJourLe:
+          type: string
+          format: date-time
+          nullable: true
+          description: Dernière modification des antécédents ou allergies ; absent si jamais renseignés.
+    Traitement:
+      type: object
+      required: [id, medicament, dose, frequence, debut]
+      properties:
+        id:
+          type: string
+          format: uuid
+        medicament:
+          type: string
+        dose:
+          type: string
+        frequence:
+          type: string
+        debut:
+          type: string
+          format: date
+        fin:
+          type: string
+          format: date
+          nullable: true
+    TraitementEntree:
+      type: object
+      required: [medicament, dose, frequence, debut]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Absent pour un nouveau traitement
+        medicament:
+          type: string
+          maxLength: 100
+        dose:
+          type: string
+          maxLength: 100
+        frequence:
+          type: string
+          maxLength: 100
+        debut:
+          type: string
+          format: date
+        fin:
+          type: string
+          format: date
+          nullable: true
+    ReferentCapteur:
+      type: object
+      required: [patientId, medecinId, telephoneMedecin, nomPatient, prenomPatient, adresse]
+      properties:
+        patientId:
+          type: string
+          format: uuid
+        medecinId:
+          type: string
+          format: uuid
+        telephoneMedecin:
+          type: string
+        nomPatient:
+          type: string
+        prenomPatient:
+          type: string
+        adresse:
+          type: string
+          description: Nécessaire à l'envoi d'une ambulance (PAT-12).
+    Affectation:
+      type: object
+      required: [medecinId]
+      properties:
+        medecinId:
+          type: string
+          format: uuid
+    ModificationFicheEntree:
+      type: object
+      required: [aucunChangement]
+      properties:
+        aucunChangement:
+          type: boolean
+        resume:
+          type: string
+          maxLength: 2000
+          description: Obligatoire si aucunChangement est faux
+        antecedents:
+          type: string
+          description: Nouveaux antécédents ; absent = inchangés
+        allergies:
+          type: string
+          description: Nouvelles allergies ; absent = inchangées
+        traitements:
+          type: array
+          description: >-
+            Traitements ajoutés (sans id) ou modifiés (avec id) ; ceux qui ne sont pas cités restent inchangés.
+            Aucun n'est supprimé : un traitement arrêté reçoit une date de fin (WEB-16, PAT-13).
+          items:
+            $ref: '#/components/schemas/TraitementEntree'
+        alerteId:
+          type: string
+          format: uuid
+          description: Alerte dont le compte rendu a produit cette modification (ORC-16)
+    ModificationFiche:
+      type: object
+      required: [id, patientId, medecinId, date, aucunChangement]
+      properties:
+        id:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+        medecinId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date-time
+        resume:
+          type: string
+        aucunChangement:
+          type: boolean
+        alerteId:
+          type: string
+          format: uuid
+    ProfilMedecin:
+      type: object
+      required: [id, nom, prenom, telephone, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        prenom:
+          type: string
+        telephone:
+          type: string
+        role:
+          type: string
+          enum: [REFERENT, GARDE]
+    MedecinGarde:
+      type: object
+      required: [id, telephone]
+      properties:
+        id:
+          type: string
+          format: uuid
+        telephone:
+          type: string
+    Erreur:
+      type: object
+      required: [code, message, details, correlationId, horodatage]
+      properties:
+        code:
+          type: string
+          example: ACCES_REFUSE
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
+        correlationId:
+          type: string
+        horodatage:
+          type: string
+          format: date-time

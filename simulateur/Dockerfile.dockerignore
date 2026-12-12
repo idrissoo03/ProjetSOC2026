@@ -1,0 +1,7 @@
+# Le contexte est la racine du dépôt : n'envoyer que le contrat gRPC et le simulateur.
+*
+!contracts/grpc/**
+!simulateur/pom.xml
+!simulateur/src/**
+!simulateur/capteurs.yml
+!simulateur/profils/**

@@ -1,0 +1,16 @@
+# Profil DEGRADATION : température surtout.
+nom: degradation-infectieuse
+description: Le score monte de 0 à 8, infection avec fièvre
+frequenceCardiaque:    { min: 64, max: 82 }
+saturation:            { min: 96, max: 99 }
+temperature:           { min: 36.5, max: 37.4 }
+tensionSystolique:     { min: 115, max: 135 }
+frequenceRespiratoire: { min: 13, max: 18 }
+evolution:
+  apresSecondes: 180
+  dureeSecondes: 600
+  frequenceCardiaque:    { min: 112, max: 120 }
+  saturation:            { min: 94, max: 95 }
+  temperature:           { min: 39.2, max: 39.6 }
+  tensionSystolique:     { min: 102, max: 108 }
+  frequenceRespiratoire: { min: 21, max: 23 }

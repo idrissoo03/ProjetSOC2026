@@ -1,0 +1,23 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: moteur
+  config:
+    # Seuils et délais hors du code (TRI-09) : valeurs par défaut dans le jar,
+    # remplaçables sans recompiler par le fichier pointé par MOTEUR_SEUILS.
+    import:
+      - classpath:seuils.yml
+      - optional:file:${MOTEUR_SEUILS:/config/seuils.yml}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  structured:
+    format:
+      console: tn.enicarthage.hopital.moteur.config.JournalJsonFormatter

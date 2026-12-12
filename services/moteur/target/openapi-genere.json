@@ -1,0 +1,282 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "servers" : [ {
+    "url" : "http://localhost",
+    "description" : "Generated server url"
+  } ],
+  "paths" : {
+    "/evaluations" : {
+      "post" : {
+        "tags" : [ "evaluation-controller" ],
+        "operationId" : "evaluer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EvaluationRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Evaluation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/configuration" : {
+      "get" : {
+        "tags" : [ "configuration-controller" ],
+        "operationId" : "lire",
+        "responses" : {
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Configuration"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "Erreur" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "example" : "DONNEES_INVALIDES"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "correlationId" : {
+            "type" : "string"
+          },
+          "horodatage" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "code", "correlationId", "details", "horodatage", "message" ]
+      },
+      "EvaluationRequete" : {
+        "type" : "object",
+        "properties" : {
+          "capteurId" : {
+            "type" : "string",
+            "example" : "CAP-001"
+          },
+          "horodatage" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-11-29T10:15:00Z"
+          },
+          "mesure" : {
+            "$ref" : "#/components/schemas/Mesure"
+          },
+          "scoresPrecedents" : {
+            "type" : "array",
+            "description" : "Les deux derniers scores du patient, du plus ancien au plus récent (TRI-04).",
+            "example" : [ 6, 7 ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            },
+            "maxItems" : 2,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "mesure" ]
+      },
+      "Mesure" : {
+        "type" : "object",
+        "properties" : {
+          "frequenceCardiaque" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "bpm",
+            "example" : 118
+          },
+          "saturation" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "%",
+            "example" : 93,
+            "maximum" : 100
+          },
+          "temperature" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "°C, une décimale",
+            "example" : 38.6
+          },
+          "tensionSystolique" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "mmHg",
+            "example" : 98
+          },
+          "frequenceRespiratoire" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "resp/min",
+            "example" : 22
+          }
+        },
+        "required" : [ "frequenceCardiaque", "frequenceRespiratoire", "saturation", "temperature", "tensionSystolique" ]
+      },
+      "DetailConstante" : {
+        "type" : "object",
+        "properties" : {
+          "constante" : {
+            "type" : "string",
+            "enum" : [ "frequenceCardiaque", "saturation", "temperature", "tensionSystolique", "frequenceRespiratoire" ]
+          },
+          "valeur" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "points" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 3,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "constante", "points", "valeur" ]
+      },
+      "Evaluation" : {
+        "type" : "object",
+        "properties" : {
+          "scoreTotal" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 9
+          },
+          "niveau" : {
+            "type" : "string",
+            "enum" : [ "CRITIQUE", "URGENT", "A_SURVEILLER", "STABLE" ]
+          },
+          "aggravation" : {
+            "type" : "boolean",
+            "description" : "Vrai si les deux scores précédents et le score actuel augmentent strictement (TRI-04)."
+          },
+          "details" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DetailConstante"
+            }
+          },
+          "explication" : {
+            "type" : "string"
+          },
+          "recommandation" : {
+            "$ref" : "#/components/schemas/Recommandation"
+          }
+        },
+        "required" : [ "aggravation", "details", "explication", "niveau", "scoreTotal" ]
+      },
+      "Recommandation" : {
+        "type" : "null",
+        "description" : "null pour le niveau STABLE sans aggravation.",
+        "properties" : {
+          "delaiMaxHeures" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 0
+          },
+          "forme" : {
+            "type" : "string",
+            "enum" : [ "URGENCES", "PRESENTIEL", "TELECONSULTATION" ]
+          },
+          "motif" : {
+            "type" : "string",
+            "example" : "Contact immédiat ou ambulance"
+          }
+        },
+        "required" : [ "delaiMaxHeures", "forme", "motif" ]
+      },
+      "Configuration" : {
+        "type" : "object",
+        "properties" : {
+          "seuils" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/Palier"
+              }
+            }
+          },
+          "recommandations" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Recommandation"
+            }
+          }
+        },
+        "required" : [ "recommandations", "seuils" ]
+      },
+      "Palier" : {
+        "type" : "object",
+        "properties" : {
+          "max" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Valeur maximale incluse ; absente pour le dernier palier."
+          },
+          "points" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "points" ]
+      }
+    }
+  }
+}
